@@ -1,4 +1,4 @@
-"""MNIST autoencoder model and memory comparison arms shared by experiments 4 and 5."""
+"""Shared autoencoder and memory comparison arms for 28×28 grayscale images."""
 from __future__ import annotations
 
 import argparse
@@ -10,10 +10,12 @@ import torch.nn.functional as F
 from PIL import Image
 from torch import nn
 
-from benchmarks.mnist_baseline import IMAGE_SIZE, MNIST_MEAN, MNIST_STD, corrupt_images
+from benchmarks.mnist_baseline import IMAGE_SIZE, corrupt_images
 from hopfieldpc import GlobalDynamicHopfieldBank, ema_step, hopfield_retrieve
 from hopfieldpc.api import KalmanMomentumStepOutput
 from hopfieldpc.kalman import auto_spawning_uncertainty_threshold, john_effective_noise, responsibility_kalman_gain
+
+from .data import MNIST
 
 
 class RevisedHopfieldBank(GlobalDynamicHopfieldBank):
@@ -74,6 +76,8 @@ class RevisedHopfieldBank(GlobalDynamicHopfieldBank):
 class MnistAutoencoder(nn.Module):
     """Small convolutional MNIST autoencoder."""
 
+    dataset = MNIST
+
     def __init__(self, embed_dim: int = 64) -> None:
         super().__init__()
         self.embed_dim = embed_dim
@@ -102,8 +106,11 @@ class MnistAutoencoder(nn.Module):
         )
 
     def forward(self, images: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-        z = self.encoder((images - MNIST_MEAN) / MNIST_STD)
+        z = self.encode(images)
         return z, self.decode(z)
+
+    def encode(self, images: torch.Tensor) -> torch.Tensor:
+        return self.encoder((images - self.dataset.mean) / self.dataset.std)
 
     def decode(self, embedding: torch.Tensor) -> torch.Tensor:
         return self.output_logits(embedding).sigmoid()
@@ -146,8 +153,7 @@ class AutoencoderVariant:
             ).to(device)
 
     def encode(self, images: torch.Tensor) -> torch.Tensor:
-        z = self.net.encoder((images - MNIST_MEAN) / MNIST_STD)
-        return z
+        return self.net.encode(images)
 
     def memory_features(self, embedding: torch.Tensor) -> torch.Tensor:
         """Map an encoder embedding to the layer where this arm reads and writes."""

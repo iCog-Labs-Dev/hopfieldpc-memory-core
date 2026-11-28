@@ -14,7 +14,7 @@ class GASSComparisonUI(SafeguardedUI):
 
     def __init__(self, root, args):
         super().__init__(root, args)
-        root.title("Experiment 6 — GASS memory readout on MNIST")
+        root.title(f"Experiment 6 — GASS memory readout on {self.dataset.name}")
         gallery_controls = ttk.Frame(self.bank_header)
         gallery_controls.pack(anchor=tk.W, pady=(4, 0))
         ttk.Label(gallery_controls, text="GASS prototype view").pack(side=tk.LEFT, padx=(0, 8))

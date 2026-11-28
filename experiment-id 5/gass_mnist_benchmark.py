@@ -1,8 +1,8 @@
-"""Paired evaluation of GASS on MNIST. Run via mnist_autoencoder_ui_gass.py --benchmark.
+"""Paired evaluation of GASS reconstruction. Run a comparison launcher with --benchmark.
 
 Every arm sees the same detached pre-optimizer logits. Only the direct autoencoder
 learns from pixel targets. Validation selects temperatures; official test images
-are read once after training. A nearest-centroid digit probe is fit on clean
+are read once after training. A nearest-centroid class probe is fit on clean
 training logits, independently of every memory. Its accuracy is a diagnostic.
 """
 
@@ -16,7 +16,8 @@ import torch
 from torch.nn import functional as F
 
 from mnist_reconstruction.model import AutoencoderVariant, build_sample_corruption, digit_overlap
-from benchmarks.mnist_baseline import configure_threads, load_mnist, resolve_device
+from mnist_reconstruction.data import MNIST
+from benchmarks.mnist_baseline import configure_threads, resolve_device
 from gass_autoencoder import ReferenceVariant as GASSVariant, comparison_config
 from gass import ReferenceBank as GASSBank
 from hopfieldpc.ema import ema_step
@@ -137,6 +138,7 @@ class ClusteringControl(GASSVariant):
 def _variants(args, cfg, seed, device):
     variant_class = getattr(args, "gass_variant_class", GASSVariant)
     direct = AutoencoderVariant("Direct", cfg, seed, device)
+    direct.net.dataset = getattr(args, "dataset", MNIST)
     arms = {"Direct": direct, "EMA": AutoencoderVariant("EMA", cfg, seed, device),
             "Dynamic": AutoencoderVariant("Dynamic", cfg, seed, device)}
     settings = args.gass
@@ -262,7 +264,7 @@ def _tracking(reference, settings, steps, seed, metric, bank_class=GASSBank):
         history.append({"tracking_mse": float(error.mean()), "mean_filter_variance": float(bank.uncertainty.mean()),
                         "mse_over_variance": float((error/bank.uncertainty[:,None]).mean()),
                         "coordinate_95_coverage": float((error <= 1.96**2 * bank.uncertainty[:,None]).float().mean())})
-    return {"model": "Gaussian random walk on MNIST-logit means, fixed initial slot identities", "history": history}
+    return {"model": "Gaussian random walk on image-logit means, fixed initial slot identities", "history": history}
 
 
 @torch.no_grad()
@@ -459,7 +461,8 @@ def run_benchmark(args):
                   eval_batch_size=max(64, args.batch_size), learning_rate=args.learning_rate)
     configure_threads(cfg.num_threads)
     device = resolve_device(args.device)
-    data = load_mnist(args.data_dir)
+    dataset = getattr(args, "dataset", MNIST)
+    data = dataset.load(args.data_dir)
     runs = []
     for seed in seeds:
         run = _run_seed(args, data, cfg, seed, device)
@@ -476,7 +479,8 @@ def run_benchmark(args):
                 r["test"][name][view]["pixel_mse"]-r["test"]["Direct"][view]["pixel_mse"] for r in runs], draws)
         print(f"{name:24s} clean MSE {summary[name]['clean']['pixel_mse']['mean']:.6f}   "
               f"noisy MSE {summary[name]['noisy']['pixel_mse']['mean']:.6f}")
-    result = {"suite": args.suite, "stream": args.stream, "gass": asdict(args.gass), "quick": args.quick,
+    result = {"dataset": dataset.name, "class_names": dataset.classes,
+              "suite": args.suite, "stream": args.stream, "gass": asdict(args.gass), "quick": args.quick,
               "epochs": cfg.epochs, "batch_size": cfg.batch_size, "noise": args.noise, "noise_level": args.noise_level,
               "capacity": {"min": cfg.memory.min_active_memories, "initial": cfg.memory.initial_memories,
                            "max": cfg.memory.max_memories}, "beta_grid": args.beta_grid,

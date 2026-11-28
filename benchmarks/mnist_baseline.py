@@ -490,17 +490,21 @@ def load_mnist_tensors(
     data_dir: str | Path,
     *,
     train: bool,
+    dataset_type: type | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    """Load one MNIST split as tensors without a per-item Python loop.
+    """Load one torchvision MNIST-format split without a per-item Python loop.
 
     Returns:
         images: float tensor [N, 1, 28, 28] in [0, 1] (not mean/std normalized;
             normalization happens inside ``MnistEncoder``).
         labels: long tensor [N].
     """
-    import torchvision
+    if dataset_type is None:
+        from torchvision.datasets import MNIST
 
-    dataset = torchvision.datasets.MNIST(root=str(data_dir), train=train, download=True)
+        dataset_type = MNIST
+
+    dataset = dataset_type(root=str(data_dir), train=train, download=True)
     images = dataset.data.float().div(255.0).unsqueeze(1)
     labels = dataset.targets.long()
     return images, labels

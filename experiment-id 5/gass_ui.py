@@ -44,7 +44,7 @@ class ReferenceComparisonUI(RealtimeAutoencoderUI):
             self.temperatures[field] = var
             ttk.Label(panel, text=caption).pack(side=tk.LEFT, padx=(6,2))
             ttk.Entry(panel, textvariable=var, width=5).pack(side=tk.LEFT)
-        root.title("MNIST autoencoder comparison — Direct, EMA, Dynamic and GASS")
+        root.title(f"{self.dataset.name} autoencoder comparison — Direct, EMA, Dynamic and GASS")
 
     def settings_from_controls(self):
         settings = {key: var.get() for key, var in self.selectors.items()}
@@ -80,10 +80,12 @@ class ReferenceComparisonUI(RealtimeAutoencoderUI):
             if getattr(variant, "uses_reference_for_marc", False):
                 variant.reference_images = self.reference
             self.gass_bank = variant.bank
-            if variant.settings.warmup_epochs == 0 and not variant.bank.ready:
-                variant.initialize_bank(self.reference, cfg, device)
-            return variant
-        return AutoencoderVariant(name, cfg, self.args.seed, device)
+        else:
+            variant = AutoencoderVariant(name, cfg, self.args.seed, device)
+        variant.net.dataset = self.dataset
+        if name == "GASS" and variant.settings.warmup_epochs == 0 and not variant.bank.ready:
+            variant.initialize_bank(self.reference, cfg, device)
+        return variant
 
     def poll_queue(self):
         super().poll_queue()
@@ -108,7 +110,7 @@ class GASSComparisonUI(ReferenceComparisonUI):
     def __init__(self, root, args):
         self.preview_stability = ""
         super().__init__(root, args)
-        root.title("MNIST autoencoder comparison — safeguarded GASS")
+        root.title(f"{self.dataset.name} autoencoder comparison — safeguarded GASS")
         recall_panel = ttk.Frame(self.preview_controls.master)
         recall_panel.pack(fill=tk.X, after=self.preview_controls)
         ttk.Label(recall_panel, text="Frozen key iterations (cosine or dot)").pack(side=tk.LEFT, padx=(8, 3))

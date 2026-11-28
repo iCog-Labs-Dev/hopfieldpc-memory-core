@@ -1,4 +1,4 @@
-"""Shared Tk controls and prototype gallery for the MNIST autoencoder comparisons."""
+"""Shared Tk controls and prototype gallery for the reconstruction comparisons."""
 from __future__ import annotations
 
 import argparse
@@ -15,8 +15,10 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
 from PIL import Image, ImageDraw, ImageTk
 
+from benchmarks.mnist_baseline import configure_threads, resolve_device
+
+from .data import MNIST
 from .model import AutoencoderVariant, build_sample_corruption
-from benchmarks.mnist_baseline import configure_threads, load_mnist, resolve_device
 
 TILE_WIDTH, TILE_HEIGHT = 68, 76
 
@@ -65,7 +67,6 @@ class PrototypeGallery(ttk.LabelFrame):
 
 
 class RealtimeAutoencoderUI(ABC):
-    dataset_name = "MNIST"
     variant_names = ("Direct", "EMA", "Fixed", "Dynamic")
     variant_class = AutoencoderVariant
     axis_titles = ("Clean input", "Noisy input", "From clean input", "From noisy input")
@@ -82,7 +83,7 @@ class RealtimeAutoencoderUI(ABC):
         self.stop_event = threading.Event()
         self.worker: threading.Thread | None = None
 
-        root.title(f"Real-time {self.dataset_name} Autoencoder")
+        root.title(f"Real-time {self.dataset.name} Autoencoder")
         root.geometry("1180x760")
 
         control = ttk.Frame(root, padding=8)
@@ -185,8 +186,12 @@ class RealtimeAutoencoderUI(ABC):
         self.stop_event.set()
         self.status_text.set("Stopping after the current batch...")
 
+    @property
+    def dataset(self):
+        return getattr(self.args, "dataset", MNIST)
+
     def load_images(self, cfg):
-        train, _, test, _ = load_mnist(cfg.data_dir)
+        train, _, test, _ = self.dataset.load(cfg.data_dir)
         train = train[:cfg.train_subset]
         return train, test[:64], train
 

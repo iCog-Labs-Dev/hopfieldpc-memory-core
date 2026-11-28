@@ -17,7 +17,7 @@ def build_comparison_parser(description, defaults, *, bank_init_choices=("warm-u
     add_memory_options(parser, defaults)
     parser.add_argument("--warmup-epochs", type=int, default=defaults.warmup_epochs)
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--benchmark", action="store_true", help="Run paired MNIST validation and test evaluation without Tk")
+    parser.add_argument("--benchmark", action="store_true", help="Run paired validation and test evaluation without Tk")
     parser.add_argument("--suite", choices=("comparison", "ablations", "baselines", "all"), default="comparison")
     parser.add_argument("--seeds", type=int, nargs="+", help="Independent benchmark seeds (default: seed and next two)")
     parser.add_argument("--beta-grid", type=float, nargs="+", help="Select a shared GASS temperature by validation noisy-image MSE")
@@ -25,7 +25,7 @@ def build_comparison_parser(description, defaults, *, bank_init_choices=("warm-u
     parser.add_argument("--tracking-steps", type=int, default=0,
                         help="Measure uncertainty on a controlled trajectory anchored to MNIST training logits")
     parser.add_argument("--stream", choices=("iid", "by-digit", "rare-digit"), default="iid",
-                        help="Benchmark stationary, changing digit groups, or an underrepresented nine")
+                        help="Benchmark stationary data, changing class groups, or an underrepresented class 9")
     parser.add_argument("--output", type=Path, help="Save benchmark metrics, edit history and confidence intervals to JSON")
     return parser
 

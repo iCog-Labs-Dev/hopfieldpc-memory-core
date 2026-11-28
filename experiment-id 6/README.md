@@ -1,4 +1,4 @@
-# Experiment 6 — Retrieval-protected GASS on MNIST
+# Experiment 6 — Retrieval-protected GASS on MNIST and Fashion-MNIST
 
 This experiment compares ordinary GASS with monotonic and strict retrieval checks (MARC), random and warm-up initialization, and minibatch and fixed-reference checks. The reconstruction UI also lets you put memory at the encoder bottleneck and inspect its stored features during training. The recorded benchmark scores use decoder-output memory. [Results and reproduction commands](RESULTS.md)
 
@@ -6,11 +6,12 @@ This experiment compares ordinary GASS with monotonic and strict retrieval check
 
 ```powershell
 .\.venv\Scripts\python.exe "experiment-id 6/mnist_autoencoder_ui_gass_proof.py"
+.\.venv\Scripts\python.exe "experiment-id 6/fashion_autoencoder_ui_gass_proof.py" --device cuda
 .\.venv\Scripts\python.exe "experiment-id 6/experiment.py" --comparison reference --device cuda --seeds 0 1 2 --output "experiment-id 6/results/marc_reference_window_mnist.json"
 .\.venv\Scripts\python.exe -m pytest -q "experiment-id 6/tests"
 ```
 
-The UI launcher also supports `--benchmark` for the headless reconstruction comparison. The dedicated benchmark accepts `--comparison proposal`, `reference` or `initialization`. Each JSON file records its settings, seeds and per-run measurements.
+The Fashion-MNIST launcher downloads the official clothing images into `data/FashionMNIST` on first use. Training, reference-window checks and previews use the selected dataset. Both UIs support `--benchmark` for a headless decoder-output comparison. Its JSON includes the dataset name and ordered class names. The dedicated MNIST benchmark accepts `--comparison proposal`, `reference` or `initialization`. The existing results in this folder are for MNIST.
 
 The safeguarded reconstruction UI defaults to 20 epochs, a 256-image reference window and 20 starting memories (minimum 2, maximum 80). It uses patience 2, merge threshold 0.90, support fraction 0.10, minimum child mass 1 and up to 5 accepted edits per structural pass. Sigmoid-Dice reads use β = 80 and writes use β = 20, with Bernoulli-KL retrieval loss.
 
