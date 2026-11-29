@@ -284,22 +284,21 @@ def kmeans(
     return centroids
 
 def kmedoids(x:torch.Tensor,k:int,*,generator:torch.Generator,iters:int = 25)->torch.Tensor:
-    """Seeded k-medoids++ / FasterPAM on rows of x [N, D]; returns medoids [k, D]."""
-   
-    """ Normalize rows to unit length (L2 norm = 1).
-    Why: Hopfield retrieval scores patterns by dot product (beta * X @ xi).
-    On unit vectors, ||a - b||^2 = 2 - 2 * (a . b), so Euclidean distance
-    (used by cdist in fasterpam) ranks neighbours exactly like the dot-product
-    similarity used at retrieval time. Without this, clustering and retrieval
-    disagree about what "close" means, and vector length (norm) leaks into the
-    medoid choice instead of just direction/content.
+    """Seeded k-medoids++ / FasterPAM on original CNN embeddings.
+
+    Uses the same unnormalized embeddings and Euclidean distance
+    as k-means, allowing a fair comparison of selection methods.
+
+    Centering is not applied during prototype selection. Instead,
+    HopfieldBridge applies the train-mean centering to queries and
+    stored prototypes during retrieval, when enabled.
     """
-    x_norm = F.normalize(x, dim=1)
-    n = x_norm.shape[0]
+   
+    n = x.shape[0]
     if k >= n:
         raise ValueError(f"k ({k}) must be smaller than the number of points ({n}).")
 
-    dist = torch.cdist(x_norm,x_norm)
+    dist = torch.cdist(x,x)
     medoids = torch.randint(0,n,(1,),generator=generator,device=x.device)
     while medoids.shape[0] < k:
         d2 = dist[:,medoids].min(dim=1).values.pow(2)
