@@ -1467,6 +1467,9 @@ def save_reports(raw: dict[str, Any], summary: dict[str, Any], output_dir: Path)
     payload["summary"] = {k: v for k, v in summary.items() if k != "markdown"}
     with open(output_dir / "results.json", "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, default=str)
+    if raw.get("baseline_tuning") is not None:
+        with open(output_dir / "baseline_tuning.json", "w", encoding="utf-8") as f:
+            json.dump(raw["baseline_tuning"], f, indent=2, default=str)
 
     plot_results(raw, output_dir / "plots.png")
     plot_costs(raw, output_dir / "cost.png")
@@ -1640,7 +1643,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--proto-method",
         choices=("kmeans", "kmedoids"),
-        default="kmedoids",
+        default="kmeans",
         help="Clustering method for selecting prototypes per class.",
     )
     args = parser.parse_args(argv)
