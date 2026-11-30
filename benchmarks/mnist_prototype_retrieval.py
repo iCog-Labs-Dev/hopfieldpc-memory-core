@@ -283,6 +283,36 @@ def kmeans(
                 centroids[j] = members.mean(dim=0)
     return centroids
 
+def _kmedoids_plus_plus_int(
+        dist:torch.Tensor,
+        k:int,
+        *,
+        generator:torch.Generator
+)->torch.Tensor:
+    """Choose k distinct medoid indices using k-medoids++ initialization."""
+    n = dist.shape[0]
+    first = torch.randint(0,n,(1,),generator=generator, device = dist.device)
+    medoids = first
+    selected = torch.zeros(n,dtype=torch.bool,device = dist.device)
+    selected[first] = True
+    while medoids.numel() < k:
+        d2 = dist[:,medoids].min(dim=1).values.pow(2)
+        d2[selected] = 0.0
+        total = d2.sum()
+        if not torch.isfinite(total) or total <= 0:
+            candidates = torch.where(~selected)[0]
+            choice = torch.randint(
+            0,candidates.numel(), (1,),
+            generator = generator, device=dist.device
+            )
+            nxt = candidates[choice]
+        else:
+            nxt = torch.multinomial(
+                d2/total,1,generator=generator
+            )
+        selected[nxt] = True
+        medoids = torch.cat([medoids,nxt])
+    return medoids
 def kmedoids(x:torch.Tensor,k:int,*,generator:torch.Generator,iters:int = 25)->torch.Tensor:
     """Seeded k-medoids++ / FasterPAM on original CNN embeddings.
 
@@ -295,18 +325,25 @@ def kmedoids(x:torch.Tensor,k:int,*,generator:torch.Generator,iters:int = 25)->t
     """
    
     n = x.shape[0]
+    if k < 1:
+        raise ValueError("k must be at least 1.")
     if k >= n:
         raise ValueError(f"k ({k}) must be smaller than the number of points ({n}).")
 
     dist = torch.cdist(x,x)
-    medoids = torch.randint(0,n,(1,),generator=generator,device=x.device)
-    while medoids.shape[0] < k:
-        d2 = dist[:,medoids].min(dim=1).values.pow(2)
-        nxt = torch.multinomial(d2/d2.sum(),1,generator=generator)
-        medoids = torch.cat([medoids,nxt])
+    # A single medoid is the point minimizing total distance to all points.
+    if k == 1:
+        medoid = dist.sum(dim=1).argmin()
+        return x[medoid].unsqueeze(0)
 
-    # 2. Cache nearest (d1) and second-nearest (d2) medoid distances for every point
-    top2_d, top2_idx = dist[:, medoids].topk(2, dim=1, largest=False)
+    
+    medoids = _kmedoids_plus_plus_int(
+        dist, k, generator=generator
+    )
+
+    top2_d, top2_idx = dist[:, medoids].topk(
+        2, dim=1, largest=False
+    )
     d1, d2, nearest = top2_d[:, 0], top2_d[:, 1], top2_idx[:, 0]
 
     for _ in range(iters):
@@ -324,8 +361,14 @@ def kmedoids(x:torch.Tensor,k:int,*,generator:torch.Generator,iters:int = 25)->t
             best_m = int(delta.argmin().item())
             if delta[best_m] < -1e-6:
                 medoids[best_m] = c
-                top2_d, top2_idx = dist[:, medoids].topk(2, dim=1, largest=False)
-                d1, d2, nearest = top2_d[:, 0], top2_d[:, 1], top2_idx[:, 0]
+                top2_d, top2_idx = dist[:, medoids].topk(
+                    2, dim=1, largest=False
+                )
+                d1, d2, nearest = (
+                    top2_d[:, 0],
+                    top2_d[:, 1],
+                    top2_idx[:, 0],
+                )
                 swapped = True
         if not swapped:
             break
