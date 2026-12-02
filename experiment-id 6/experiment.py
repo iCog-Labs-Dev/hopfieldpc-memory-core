@@ -61,7 +61,7 @@ def test_metrics(arm, cues, clean_logits, images, labels, centers):
     return metrics
 
 
-def run_seed(args, cfg, device, train, labels, test, test_labels, seed):
+def fit_banks(args, cfg, device, train, seed):
     direct = AutoencoderVariant("Direct", cfg, seed, device)
     profiles = args.profiles
     arms = {name: GASSVariant(cfg, seed, device, replace(args.gass, retrieval_margin=p.retrieval_margin,
@@ -75,7 +75,6 @@ def run_seed(args, cfg, device, train, labels, test, test_labels, seed):
     window = train[:args.gass.window_size]
     noisy_window = build_sample_corruption(window, "gaussian", .3, 9000 + seed)
     counts = {name: Counter() for name in arms}
-    started = time.perf_counter()
     for epoch in range(1, cfg.epochs + 1):
         noisy_train = build_sample_corruption(train, "gaussian", .3, 30000 + 1000 * seed + epoch)
         direct.net.train()
@@ -130,6 +129,12 @@ def run_seed(args, cfg, device, train, labels, test, test_labels, seed):
         if epoch % 4 == 0:
             print(f"Seed {seed}, epoch {epoch}/{cfg.epochs}", flush=True)
 
+    return direct, arms, counts
+
+
+def run_seed(args, cfg, device, train, labels, test, test_labels, seed):
+    started = time.perf_counter()
+    direct, arms, counts = fit_banks(args, cfg, device, train, seed)
     # Only the completed models see official test images. Fit the digit probe on training labels.
     features = _encode(direct, train, 256, device)
     labels = labels.to(device)

@@ -124,15 +124,21 @@ class GASSComparisonUI(ReferenceComparisonUI):
     def preview_outputs(self, variant, clean, noisy, device):
         if not isinstance(variant, GASSVariant):
             return super().preview_outputs(variant, clean, noisy, device)
+        outputs, self.preview_stability = self.gass_preview(variant, clean, noisy, device)
+        return outputs
+
+    @staticmethod
+    @torch.no_grad()
+    def gass_preview(variant, clean, noisy, device):
         variant.net.eval()
         pair = torch.cat([clean, noisy]).to(device)
         cue = variant.memory_features(variant.encode(pair))
         clean_cue, noisy_cue = variant.features_to_logits(cue).chunk(2)
         clean_recall, noisy_recall = variant.features_to_logits(variant.retrieve_logits(cue)).chunk(2)
         rms = variant.paired_logit_rms(clean_cue, noisy_cue, clean_recall, noisy_recall)
-        self.preview_stability = (f"Clean vs. corrupted preview · cue logit RMS {rms['cue_rms']:.4f} · "
-                                  f"recalled logit RMS {rms['recall_rms']:.4f}" if variant.bank.ready else "GASS warming up")
-        return clean_recall.sigmoid().cpu(), noisy_recall.sigmoid().cpu()
+        stability = (f"Clean vs. corrupted preview · cue logit RMS {rms['cue_rms']:.4f} · "
+                     f"recalled logit RMS {rms['recall_rms']:.4f}" if variant.bank.ready else "GASS warming up")
+        return (clean_recall.sigmoid().cpu(), noisy_recall.sigmoid().cpu()), stability
 
     def poll_queue(self):
         super().poll_queue()
