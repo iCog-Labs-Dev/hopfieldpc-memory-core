@@ -284,9 +284,11 @@ def paired_training(initial, batches, beta, scale, layouts, sample_steps):
     return banks, monitors
 
 
-def image_scores(bank, clean, seed, enrolled=False):
+def image_scores(bank, clean, seed, enrolled=False, conditions=None):
     result = {}
     for j, (kind, (_, _, level)) in enumerate(CONDITIONS.items()):
+        if conditions is not None and kind not in conditions:
+            continue
         g = rng(seed + j)
         total = damaged = count = restored = missing = added = background = matches = 0
         for offset in range(0, len(clean), 256):

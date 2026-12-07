@@ -82,12 +82,13 @@ def test_first_pass_recovers_independent_signed_patterns(seed):
     ).square().mean()
 
 
-@pytest.mark.parametrize("bank_type", [HopfieldGASS, CompatibilityGatedHopfieldGASS])
-def test_same_static_update_as_official_jku_and_closed_form(bank_type):
+@pytest.mark.parametrize("bank_type,settings", [(HopfieldGASS, {}), (CompatibilityGatedHopfieldGASS, {}),
+    (CompatibilityGatedHopfieldGASS, {"innovation_rate": 0.2, "uncertainty_aware": True, "q_max": 0.1})])
+def test_same_static_update_as_official_jku_and_closed_form(bank_type, settings):
     Hopfield = pytest.importorskip("hflayers").Hopfield
     gen = torch.Generator().manual_seed(17)
     p = torch.randn(24, 13, dtype=torch.float64, generator=gen)
-    bank = bank_type(len(p))
+    bank = bank_type(len(p), **settings)
     bank.write(p)
     if bank_type is CompatibilityGatedHopfieldGASS:
         bank.write(p + .05, freeze_layout=True)

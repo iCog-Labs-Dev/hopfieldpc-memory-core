@@ -114,10 +114,12 @@ class HopfieldGASS:
         previous = 0 if self.centers is None else len(self.centers)
         if freeze_layout and previous != self.capacity:
             raise ValueError("Enroll a full bank before freezing its layout")
-        rows = rows[self._enroll(rows):]
+        consumed = self._enroll(rows)
+        rows = rows[consumed:]
         enrolled = len(self.centers) - previous
         if not len(rows):
             return {"enrolled": enrolled, "replaced": None} if diagnostics else None
+        replacement_audit = {} if diagnostics else None
         if freeze_layout:
             origin = self.centers[0]
             distances = torch.cdist(rows - origin, self.centers - origin).square()
@@ -125,10 +127,12 @@ class HopfieldGASS:
             indices = distances.topk(min(2, self.capacity), largest=False).indices[:, 0]
             replaced = None
         else:
-            indices, distances, replaced = self._assign_or_replace(rows)
+            indices, distances, replaced = self._assign_or_replace(rows, replacement_audit)
         result = self._update_prototypes(rows, indices, distances, replaced, diagnostics)
         if diagnostics:
-            result.update(enrolled=enrolled, replaced=replaced)
+            if replaced is not None:
+                replacement_audit["candidate_row"] += consumed
+            result.update(enrolled=enrolled, replaced=replaced, replacement=replacement_audit)
             return result
 
     def _update_prototypes(self, rows, indices, distances, replaced, diagnostics):
@@ -183,7 +187,7 @@ class HopfieldGASS:
                         movement=move.norm(dim=1), accepted=True,
                         squared_residual=distances / rows.size(1))
 
-    def _assign_or_replace(self, rows):
+    def _assign_or_replace(self, rows, audit=None):
         origin = self.centers[0]
         offsets = self.centers - origin
         distances = torch.cdist(rows - origin, offsets).square()
@@ -212,6 +216,9 @@ class HopfieldGASS:
         replaced = None
         if batch_improvement > old_cost:
             replaced = int(evict)
+            if audit is not None:
+                audit.update(candidate_row=int(farthest), before=float(best.sum()),
+                             after=float(torch.minimum(surviving, candidate_error).sum() + old_cost))
             # Keep pre-write state available to an experimental write transaction.
             self.centers = self.centers.clone()
             self.variances = self.variances.clone()

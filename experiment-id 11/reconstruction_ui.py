@@ -23,7 +23,7 @@ from reconstruction_comparison import (
 
 # isort: split
 from mnist_reconstruction.model import vector_images
-from hopfield_writes import ARMS
+from hopfield_writes import WRITE_CHOICES
 from mnist_reconstruction.ui import RealtimeAutoencoderUI
 
 
@@ -67,7 +67,7 @@ class ComparisonUI(RealtimeAutoencoderUI):
         self.write_mode.current(tuple(self.write_modes.values()).index(args.global_soft_write))
         self.write_mode.pack(side=tk.LEFT, padx=6)
         ttk.Label(write_controls, text="Hopfield GASS write arm").pack(side=tk.LEFT)
-        self.hopfield_arm = ttk.Combobox(write_controls, state="readonly", values=("baseline", *ARMS), width=14)
+        self.hopfield_arm = ttk.Combobox(write_controls, state="readonly", values=("baseline", *WRITE_CHOICES), width=14)
         self.hopfield_arm.set(args.hopfield_write)
         self.hopfield_arm.pack(side=tk.LEFT, padx=6)
         self.bank_caption = self.bank_header.winfo_children()[0]

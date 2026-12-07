@@ -12,7 +12,10 @@ DEFAULT_INITIAL_SCALE = 0.25
 
 
 class CompatibilityGatedHopfieldGASS(HopfieldGASS):
-    """One vector and three scalars per slot: posterior P, process Q and dispersion S.
+    """Store one retrievable pattern with posterior P, process Q and dispersion S.
+
+    An optional vector EMA tracks directional innovation for the next write.
+    Retrieval uses only the pattern vectors.
 
     Write diagnostics are returned to the caller on request and never stored in the bank.
     Retention tolerances are fractions of the reference bank's median squared nearest
@@ -31,6 +34,10 @@ class CompatibilityGatedHopfieldGASS(HopfieldGASS):
         initial_scale=DEFAULT_INITIAL_SCALE,
         min_mass=0.05,
         variance_floor=1e-12,
+        uncertainty_aware=False,
+        innovation_rate=None,
+        q_min=0.0,
+        q_max=None,
     ):
         super().__init__(capacity, global_soft_write=True)
         if not isinstance(gated, bool) or not all(
@@ -66,6 +73,21 @@ class CompatibilityGatedHopfieldGASS(HopfieldGASS):
             variance_floor,
         )
         self.dispersion = None
+        if not isinstance(uncertainty_aware, bool) or (uncertainty_aware and not gated):
+            raise ValueError("Uncertainty-aware compatibility requires a gate")
+        if innovation_rate is not None and not 0 < innovation_rate <= 1:
+            raise ValueError("Innovation EMA rate must be in (0, 1]")
+        if (
+            not math.isfinite(q_min)
+            or q_min < 0
+            or (q_max is not None and (not math.isfinite(q_max) or q_max < q_min))
+            or (innovation_rate is None and (q_min or q_max is not None))
+        ):
+            raise ValueError("Invalid innovation variance bounds")
+        self.uncertainty_aware = uncertainty_aware
+        self.innovation_rate = innovation_rate
+        self.q_min, self.q_max = q_min, q_max
+        self.innovation = None
 
     def state_dict(self):
         state = super().state_dict()
@@ -85,9 +107,17 @@ class CompatibilityGatedHopfieldGASS(HopfieldGASS):
                     "initial_scale",
                     "min_mass",
                     "variance_floor",
+                    "uncertainty_aware",
+                    "innovation_rate",
+                    "q_min",
+                    "q_max",
                 )
             },
         )
+        if self.innovation_rate is not None:
+            state["innovation"] = (
+                None if self.innovation is None else self.innovation.detach().clone()
+            )
         return state
 
     @classmethod
@@ -117,6 +147,18 @@ class CompatibilityGatedHopfieldGASS(HopfieldGASS):
             ):
                 raise ValueError("Invalid prototype dispersions")
             bank.dispersion = s.detach().to(bank.centers).clone()
+        b = state.get("innovation")
+        if bank.innovation_rate is not None and bank.centers is not None:
+            if (
+                b is None
+                or b.shape != bank.centers.shape
+                or not b.isfinite().all()
+                or b.is_complex()
+            ):
+                raise ValueError("Invalid directional innovation state")
+            bank.innovation = b.detach().to(bank.centers).clone()
+        elif b is not None:
+            raise ValueError("Unexpected directional innovation state")
         return bank
 
     def _spacing(self):
@@ -140,6 +182,12 @@ class CompatibilityGatedHopfieldGASS(HopfieldGASS):
             elif previous == 1 and self.dispersion[0] > 0:
                 initial[0] = self.dispersion[0]
             self.dispersion = initial
+            if self.innovation_rate is not None:
+                fresh = torch.zeros_like(self.centers[previous:])
+                self.innovation = (
+                    fresh if previous == 0 else torch.cat((self.innovation, fresh))
+                )
+                self.slot_process_noise[previous:] = self.q_min
         return start
 
     @torch.no_grad()
@@ -168,7 +216,10 @@ class CompatibilityGatedHopfieldGASS(HopfieldGASS):
         )
         if not all(t.isfinite().all() for t in tensors):
             raise FloatingPointError("Nonfinite compatibility write")
+        if trial.innovation is not None and not trial.innovation.isfinite().all():
+            raise FloatingPointError("Nonfinite directional innovation")
         self.centers, self.variances, self.slot_process_noise, self.dispersion = tensors
+        self.innovation = trial.innovation
         return result
 
     def _retention(self, proposed, reference, dispersion):
@@ -202,6 +253,10 @@ class CompatibilityGatedHopfieldGASS(HopfieldGASS):
             self.dispersion[replaced] = (
                 self._spacing()[replaced] * (0.25 * self.initial_scale)
             ).clamp_min(self.variance_floor)
+            if self.innovation_rate is not None:
+                self.innovation = self.innovation.clone()
+                self.innovation[replaced].zero_()
+                self.slot_process_noise[replaced] = self.q_min
         s = self.dispersion
         if len(p) == 1 and s[0] == 0:
             positive = residual[residual > 0]
@@ -210,7 +265,12 @@ class CompatibilityGatedHopfieldGASS(HopfieldGASS):
         q, keys, _ = self._addresses(rows)
         scores = q @ keys.T
         r = ((scores - scores.amax(1, keepdim=True)) * self.write_beta).softmax(1)
-        compatibility = torch.exp(-0.5 * residual / s.clamp_min(self.variance_floor))
+        width = s.clamp_min(self.variance_floor)
+        if self.uncertainty_aware:
+            width = s + self.variances + self.slot_process_noise + self.variance_floor
+            if not width.isfinite().all():
+                raise FloatingPointError("Nonfinite compatibility width")
+        compatibility = torch.exp(-0.5 * residual / width)
         effective = r
         if self.gated:
             effective = r * compatibility
@@ -242,11 +302,12 @@ class CompatibilityGatedHopfieldGASS(HopfieldGASS):
             self.variances = torch.where(
                 active, prior * (b / denominator), self.variances
             )
-            self.slot_process_noise = torch.where(
-                active,
-                torch.lerp(self.slot_process_noise, move.square().mean(1), 0.1),
-                self.slot_process_noise,
-            )
+            if self.innovation_rate is None:
+                self.slot_process_noise = torch.where(
+                    active,
+                    torch.lerp(self.slot_process_noise, move.square().mean(1), 0.1),
+                    self.slot_process_noise,
+                )
             update_s = (mass >= self.min_mass) & ((s > 0) | (noise > 0))
             self.dispersion = torch.where(
                 update_s,
@@ -254,6 +315,23 @@ class CompatibilityGatedHopfieldGASS(HopfieldGASS):
                     self.variance_floor
                 ),
                 self.dispersion,
+            )
+        if self.innovation_rate is not None and accepted:
+            # Only the next write can use this observation's independent drift estimate.
+            # Offsets and responsibilities refer to the pre-Kalman, post-swap bank.
+            gross = r.sum(0)
+            weighted = r / torch.where(gross > 0, gross, 1.0)
+            delta_raw = weighted.T @ (rows - origin) - (p - origin)
+            self.innovation = torch.where(
+                (gross > 0)[:, None],
+                torch.lerp(self.innovation, delta_raw, self.innovation_rate),
+                self.innovation,
+            )
+            next_q = self.q_min + self.innovation.square().mean(1)
+            if self.q_max is not None:
+                next_q = next_q.clamp_max(self.q_max)
+            self.slot_process_noise = torch.where(
+                gross > 0, next_q, self.slot_process_noise
             )
         if diagnostics:
             return dict(
