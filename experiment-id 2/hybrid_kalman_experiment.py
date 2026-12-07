@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import json
-import math
 import sys
 from typing import Any
 
@@ -32,12 +31,10 @@ from benchmarks.mnist_baseline import (
     make_corrupted_test_set,
     make_splits,
     resolve_device,
-    train_baseline,
 )
 from hopfieldpc import (
     METHODS,
     HybridOnlineBank,
-    OnlineHopfieldBank,
     PrototypeUpdater,
 )
 from mnist_online_memory import train_step as online_train_step

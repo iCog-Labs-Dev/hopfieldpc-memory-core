@@ -1,5 +1,4 @@
 """Alpha isolation, independent replay, positive controls, and epoch resume."""
-import copy
 import json
 
 import numpy as np
@@ -9,7 +8,7 @@ import torch.nn.functional as F
 
 import admission_ablation as admission
 import alpha_ablation as study
-from alpha_memory import (CachedOccupancyBank, ResidualEventWriter, apply_bank_batch,
+from alpha_memory import (ResidualEventWriter, apply_bank_batch,
                           audit_alpha_log, decode_vectors, make_alpha_bank)
 from mnist_online_memory import make_bank, train_step, validate_config
 from online_memory_artifacts import EventWriter, diagnostic_mode, read_events
