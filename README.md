@@ -8,6 +8,8 @@ Experiment 8 compares the JKU Hopfield lookup, Dynamic and GASS on the authors' 
 
 Experiment 9 compares JKU, Dynamic and GASS on grayscale Simpsons image completion and recall of newly assigned image halves after one write and after 20 training epochs. [Results and reconstructions](<experiment-id 9/RESULTS.md>) · [Protocol and data format](<experiment-id 9/README.md>)
 
+Experiment 10 tests the same trained JKU checkpoints on clean MNIST digits and latch sequences with the Hopfield read enabled, bypassed and with reordered slot pairings. [Paired clean-test results](<experiment-id 10/RESULTS.md>)
+
 For the MNIST memory experiments, see [Experiment 5 · safeguarded GASS](<experiment-id 5/README.md>) and [Experiment 6 · retrieval-protected GASS and bottleneck readout](<experiment-id 6/README.md>).
 
 <p align="justify">
