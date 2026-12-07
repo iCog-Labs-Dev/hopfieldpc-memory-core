@@ -6,14 +6,13 @@ All assignment, EMA, validation, retrieval, and commit math remains inherited.
 from __future__ import annotations
 
 from collections import Counter
-from typing import Any
 import zlib
 
 import numpy as np
 import torch
 import torch.nn.functional as F
 
-from online_memory import OnlineHopfieldBank, correctness_categories
+from online_memory import correctness_categories
 from online_memory_artifacts import EventWriter, read_events, timed
 from mnist_online_memory import checked_logits
 from hopfieldpc.diagnostics import attention_entropy
@@ -228,7 +227,6 @@ def audit_alpha_log(folder, cursor, cfg, expected_bank, train_ids, targets) -> d
                     names = ('candidate','old','new') if ref.get('encoding') is None else ('candidate','old_xor','new_xor','old_crc32','new_crc32')
                     vectors = {k: chunk[k].copy() for k in names}
                 cached_name = ref["file"]
-            row = ref["row"]
             candidate, old_vector, new = decode_vectors(event,vectors,values[slot])
             for vector in (candidate, new):
                 assert vector.shape == (dim,) and vector.dtype == np.float32 and np.isfinite(vector).all()

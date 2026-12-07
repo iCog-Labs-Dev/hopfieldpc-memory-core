@@ -37,12 +37,12 @@ import torch.nn.functional as F
 from torch import nn
 
 from benchmarks.mnist_baseline import (
-    NOISE_TYPES,
+    NOISE_TYPES as NOISE_TYPES,
     ClassifierHead,
     configure_threads,
     corrupt_images,
-    corruption_seed,
-    encode,
+    corruption_seed as corruption_seed,
+    encode as encode,
     environment_info,
     make_corrupted_test_set,
     resolve_device,

@@ -13,12 +13,10 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import json
-import math
 import sys
 from typing import Any
 
 import torch
-import torch.nn.functional as F
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPERIMENT_1 = ROOT / "experiment-id 1"
@@ -41,7 +39,6 @@ from benchmarks.mnist_baseline import (
 from hopfieldpc import (
     METHODS,
     DynamicHybridOnlineBank,
-    masked_centered_retrieve,
 )
 from mnist_online_memory import train_step as online_train_step
 
