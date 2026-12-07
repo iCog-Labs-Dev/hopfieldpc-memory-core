@@ -1,5 +1,15 @@
 # Experiment 4 Results: Global Responsibility-Weighted Dynamic Prototype Spawning, Starvation Pruning, and Gram Coalescence in Continuous Hopfield Networks
 
+## What Lean proves about Dynamic
+
+**Correct recall has a sufficient mathematical condition.** If one active prototype has a large enough read-logit advantage, its stored value is close enough to the intended target, and rival targets are sufficiently separated, the softmax read identifies that target. A second theorem preserves this conclusion after intervening writes under explicit bounds on logit and value drift and with the same active slot identities. The MNIST, CIFAR-10 and later image-recall scores remain empirical. [Recall and retention proofs](lean/Dynamic/Read.lean) · [Bounds and assumptions](lean/README.md)
+
+**Arbitrary writes can prevent convergence and erase a correctly recalled association.** Lean verifies a legal one-slot Dynamic bank with gain $1/2$ and zero momentum. Write two distinct cues with permanent targets $A\mapsto0$ and $B\mapsto1$. Starting just after writing $A$, the subsequent writes $B,A,B$ move the stored target from $0$ to $1/2$, $1/4$ and $5/8$. At $1/4$ the old cue correctly recalls 0. After the next write it strictly prefers 1. Continuing the alternation makes the even and odd states approach $1/3$ and $2/3$, ruling out a fixed limit for the online prototype. The public PyTorch bank reproduced the finite example. [Counterexample proofs](lean/Dynamic/Counterexamples.lean) · [Configuration, derivation and replay results](lean/README.md#counterexamples-under-arbitrary-writes)
+
+The one-slot configuration disproves a claim over all legal banks and streams. A second result holds at **any slot count** for the default centered-cosine reader. Two distinct cues on the same ray from the frozen center, both above the normalization floor, give the same read. If those cues require different targets, at least one cannot be uniquely recalled. These are worst-case results. The frequency of forgetting on the experimental data and convergence of repeated reads after writes stop are separate questions. [Recall impossibility proof](lean/Dynamic/Counterexamples.lean) · [Implemented reader](../src/hopfieldpc/functional.py#L314)
+
+For repeated writes to one target at fixed gain and momentum retention, Lean proves geometric decay of an energy combining position error and velocity. A separate checked example shows that an individual momentum step can increase position error. The project also proves gain bounds and monotonicity, the exact merge-weight deficit from the stabilizer, and when splitting conserves the uncertainty budget. [Write proofs](lean/Dynamic/Write.lean) · [Structural proofs](lean/Dynamic/Structure.lean) · [Reproduction](lean/README.md#reproduce)
+
 ## MNIST rerun · 27 November 2026
 
 Across three seeds, the dynamic bank averaged **98.79%** clean test accuracy, the fixed bank averaged **95.53%**, and the direct head paired with the dynamic bank averaged **99.10%**. The dynamic bank’s mean difference was +3.26 percentage points against fixed capacity and -0.32 against its paired direct head.
