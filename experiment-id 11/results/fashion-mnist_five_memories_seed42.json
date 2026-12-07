@@ -1,0 +1,341 @@
+{
+  "dataset": "Fashion-MNIST",
+  "seed": 42,
+  "epochs": 20,
+  "capacity": 80,
+  "train_images": 60000,
+  "test_images": 10000,
+  "dim": 32,
+  "batch_size": 256,
+  "learning_rate": 0.001,
+  "device": "cpu",
+  "image_corruption": {
+    "kind": "gaussian",
+    "level": 0.3
+  },
+  "hidden_corruption": {
+    "erase_probability": 0.35,
+    "relative_noise_std": 0.35
+  },
+  "slots_by_epoch": [
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 20,
+      "GASS": 20,
+      "Adaptive Recall GASS": 24
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 40,
+      "GASS": 25,
+      "Adaptive Recall GASS": 21
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 70,
+      "GASS": 30,
+      "Adaptive Recall GASS": 22
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 72,
+      "GASS": 35,
+      "Adaptive Recall GASS": 18
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 60,
+      "GASS": 38,
+      "Adaptive Recall GASS": 20
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 66,
+      "GASS": 43,
+      "Adaptive Recall GASS": 20
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 56,
+      "GASS": 48,
+      "Adaptive Recall GASS": 18
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 54,
+      "GASS": 51,
+      "Adaptive Recall GASS": 20
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 61,
+      "GASS": 56,
+      "Adaptive Recall GASS": 22
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 61,
+      "GASS": 59,
+      "Adaptive Recall GASS": 24
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 53,
+      "GASS": 56,
+      "Adaptive Recall GASS": 27
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 58,
+      "GASS": 61,
+      "Adaptive Recall GASS": 20
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 58,
+      "GASS": 64,
+      "Adaptive Recall GASS": 14
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 52,
+      "GASS": 65,
+      "Adaptive Recall GASS": 23
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 53,
+      "GASS": 62,
+      "Adaptive Recall GASS": 20
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 55,
+      "GASS": 61,
+      "Adaptive Recall GASS": 23
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 72,
+      "GASS": 56,
+      "Adaptive Recall GASS": 22
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 68,
+      "GASS": 51,
+      "Adaptive Recall GASS": 24
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 52,
+      "GASS": 56,
+      "Adaptive Recall GASS": 23
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 46,
+      "GASS": 61,
+      "Adaptive Recall GASS": 30
+    }
+  ],
+  "pixel_mse": {
+    "Direct": {
+      "clean": 0.010828920605301391,
+      "noisy_image": 0.02819985341792926,
+      "damaged_hidden": 0.06597944305641576
+    },
+    "EMA": {
+      "clean": 0.05624818829048891,
+      "noisy_image": 0.06150782644890714,
+      "damaged_hidden": 0.06460633252272382
+    },
+    "Fixed": {
+      "clean": 0.05868987804888748,
+      "noisy_image": 0.057217631327454,
+      "damaged_hidden": 0.06406380949458107
+    },
+    "Dynamic": {
+      "clean": 0.057689969335263595,
+      "noisy_image": 0.055962854215409606,
+      "damaged_hidden": 0.06304935097051785
+    },
+    "GASS": {
+      "clean": 0.02836050737577025,
+      "noisy_image": 0.041793455607816575,
+      "damaged_hidden": 0.04002899328949861
+    },
+    "Adaptive Recall GASS": {
+      "clean": 0.013054930709209293,
+      "noisy_image": 0.028398707713838667,
+      "damaged_hidden": 0.03619362373761833
+    }
+  },
+  "adaptive_minus_comparator": {
+    "Direct": {
+      "clean": {
+        "bypass": 0.010828920605301391,
+        "memory": 0.013054930709209293,
+        "delta": 0.002226010103907902,
+        "ci95": [
+          0.0021261694810841324,
+          0.0023258507267316713
+        ]
+      },
+      "noisy_image": {
+        "bypass": 0.02819985341792926,
+        "memory": 0.028398707713838667,
+        "delta": 0.00019885429590940474,
+        "ci95": [
+          0.0001279412353480104,
+          0.0002697673564707991
+        ]
+      },
+      "damaged_hidden": {
+        "bypass": 0.06597944305641576,
+        "memory": 0.03619362373761833,
+        "delta": -0.029785819318797438,
+        "ci95": [
+          -0.030288383973632527,
+          -0.02928325466396235
+        ]
+      }
+    },
+    "EMA": {
+      "clean": {
+        "bypass": 0.05624818829048891,
+        "memory": 0.013054930709209293,
+        "delta": -0.043193257581279614,
+        "ci95": [
+          -0.043898513089862076,
+          -0.04248800207269715
+        ]
+      },
+      "noisy_image": {
+        "bypass": 0.06150782644890714,
+        "memory": 0.028398707713838667,
+        "delta": -0.03310911873506848,
+        "ci95": [
+          -0.03400622300202995,
+          -0.03221201446810701
+        ]
+      },
+      "damaged_hidden": {
+        "bypass": 0.06460633252272382,
+        "memory": 0.03619362373761833,
+        "delta": -0.028412708785105496,
+        "ci95": [
+          -0.029194932762751424,
+          -0.027630484807459568
+        ]
+      }
+    },
+    "Fixed": {
+      "clean": {
+        "bypass": 0.05868987804888748,
+        "memory": 0.013054930709209293,
+        "delta": -0.045634947339678184,
+        "ci95": [
+          -0.046221948891821026,
+          -0.04504794578753534
+        ]
+      },
+      "noisy_image": {
+        "bypass": 0.057217631327454,
+        "memory": 0.028398707713838667,
+        "delta": -0.028818923613615335,
+        "ci95": [
+          -0.02945835080449912,
+          -0.02817949642273155
+        ]
+      },
+      "damaged_hidden": {
+        "bypass": 0.06406380949458107,
+        "memory": 0.03619362373761833,
+        "delta": -0.027870185756962745,
+        "ci95": [
+          -0.028495208197275013,
+          -0.027245163316650476
+        ]
+      }
+    },
+    "Dynamic": {
+      "clean": {
+        "bypass": 0.057689969335263595,
+        "memory": 0.013054930709209293,
+        "delta": -0.0446350386260543,
+        "ci95": [
+          -0.04520423972942503,
+          -0.044065837522683574
+        ]
+      },
+      "noisy_image": {
+        "bypass": 0.055962854215409606,
+        "memory": 0.028398707713838667,
+        "delta": -0.02756414650157094,
+        "ci95": [
+          -0.02818709179037009,
+          -0.026941201212771788
+        ]
+      },
+      "damaged_hidden": {
+        "bypass": 0.06304935097051785,
+        "memory": 0.03619362373761833,
+        "delta": -0.02685572723289952,
+        "ci95": [
+          -0.02746096753440501,
+          -0.026250486931394028
+        ]
+      }
+    },
+    "GASS": {
+      "clean": {
+        "bypass": 0.02836050737577025,
+        "memory": 0.013054930709209293,
+        "delta": -0.015305576666560955,
+        "ci95": [
+          -0.015495559265714245,
+          -0.015115594067407666
+        ]
+      },
+      "noisy_image": {
+        "bypass": 0.041793455607816575,
+        "memory": 0.028398707713838667,
+        "delta": -0.013394747893977911,
+        "ci95": [
+          -0.013700224891193238,
+          -0.013089270896762584
+        ]
+      },
+      "damaged_hidden": {
+        "bypass": 0.04002899328949861,
+        "memory": 0.03619362373761833,
+        "delta": -0.0038353695518802853,
+        "ci95": [
+          -0.004273019154176556,
+          -0.0033977199495840143
+        ]
+      }
+    }
+  }
+}

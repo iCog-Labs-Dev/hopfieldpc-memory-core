@@ -659,6 +659,9 @@ class MnistEncoder(nn.Module):
     widths default to the Task 13 architecture; tests shrink them.
     """
 
+    input_mean = MNIST_MEAN
+    input_std = MNIST_STD
+
     def __init__(
         self,
         c1: int = 32,
@@ -685,7 +688,7 @@ class MnistEncoder(nn.Module):
         self.fc2 = nn.Linear(hidden, embed_dim)  # L7, no activation: signed z
 
     def forward(self, images: torch.Tensor) -> torch.Tensor:
-        x = (images - MNIST_MEAN) / MNIST_STD
+        x = (images - self.input_mean) / self.input_std
         x = self.pool1(self.relu1(self.conv1(x)))
         x = self.pool2(self.relu2(self.conv2(x)))
         x = self.relu3(self.fc1(self.flatten(x)))

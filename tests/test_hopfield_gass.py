@@ -1,0 +1,131 @@
+import math
+
+import pytest
+import torch
+from torch.nn import functional as F
+
+from hopfieldpc.gass import HopfieldGASS
+
+
+@pytest.mark.parametrize("seed", [42, 43, 44])
+def test_first_pass_recovers_independent_signed_patterns(seed):
+    gen = torch.Generator().manual_seed(seed)
+    patterns = torch.randn(80, 96, generator=gen)
+    bank = HopfieldGASS(80)
+    for batch in patterns.split(7):
+        bank.write(batch.requires_grad_())
+    torch.testing.assert_close(bank.centers.float(), patterns)
+    cues = patterns + 0.3 * torch.randn(patterns.shape, generator=gen)
+    cues[torch.rand(cues.shape, generator=gen) < 0.4] = 0
+    recalled = bank.read(cues.requires_grad_())
+    assert not recalled.requires_grad and not bank.centers.requires_grad
+    assert torch.equal(torch.cdist(recalled, patterns).argmin(1), torch.arange(80))
+    assert (recalled - patterns).square().mean() < 0.01 * (
+        cues - patterns
+    ).square().mean()
+
+
+def test_same_static_update_as_official_jku_and_closed_form():
+    Hopfield = pytest.importorskip("hflayers").Hopfield
+    gen = torch.Generator().manual_seed(17)
+    p = torch.randn(24, 13, dtype=torch.float64, generator=gen)
+    bank = HopfieldGASS(len(p))
+    bank.write(p)
+    # Out-of-bank queries include an ambiguous midpoint to exercise soft mixtures.
+    cue = torch.cat(
+        (torch.randn(20, 13, dtype=p.dtype, generator=gen), p.mean(0, keepdim=True))
+    )
+    center = p.mean(0)
+    scale = (p - center).square().sum(1).mean().sqrt()
+
+    def key(x):
+        return F.normalize(F.pad((x - center) / scale, (0, 1), value=1.0), dim=-1)
+
+    k, q = key(p), key(cue)
+    beta = math.log((len(p) - 1) / 1e-4) / (torch.pdist(k).min().item() ** 2 / 2)
+    reference = (
+        Hopfield(
+            stored_pattern_as_static=True,
+            state_pattern_as_static=True,
+            pattern_projection_as_static=True,
+            normalize_stored_pattern=False,
+            normalize_state_pattern=False,
+            normalize_pattern_projection=False,
+            normalize_stored_pattern_affine=False,
+            normalize_state_pattern_affine=False,
+            normalize_pattern_projection_affine=False,
+            disable_out_projection=True,
+            scaling=beta,
+            update_steps_max=0,
+        )
+        .double()
+        .eval()
+    )
+    assert sum(i.numel() for i in reference.parameters()) == 0
+    weights = (beta * (q @ k.T)).softmax(1)
+    assert ((weights.max(1).values > 0.5) & (weights.max(1).values < 0.95)).any()
+    # Pad values for the static layer's head layout. The extra output is always zero.
+    official = reference((k[None], q[None], F.pad(p, (0, 1))[None]))[0, :, :-1]
+    torch.testing.assert_close(bank.read(cue), weights @ p, atol=1e-10, rtol=1e-10)
+    torch.testing.assert_close(bank.read(cue), official, atol=1e-10, rtol=1e-10)
+
+
+def test_read_only_no_input_skip_no_mask_assumption_and_reload():
+    bank = HopfieldGASS(3)
+    with pytest.raises(ValueError, match="Write"):
+        bank.read(torch.zeros(4))
+    patterns = torch.tensor([[0, 0, 4], [0, 2, 4], [0, 5, 4]])
+    bank.write(patterns[[0, 0]])
+    assert len(bank.centers) == 1
+    bank.write(patterns)
+    frozen = HopfieldGASS.from_state_dict(bank.state_dict())
+    probes = torch.tensor([[20.0, 1.0, -9.0], [0.0, 3.0, 4.0]])
+    prediction = bank.read(probes)
+    torch.testing.assert_close(prediction[:, 0], torch.zeros(2))
+    torch.testing.assert_close(prediction[:, 2], torch.full((2,), 4.0))
+    assert torch.equal(bank.read(patterns).round().int(), patterns)
+    torch.testing.assert_close(bank.read(probes[0]), prediction[0])
+    bank.write(torch.tensor([[0.0, 2.2, 4.0], [0.0, 2.8, 4.0]]))
+    assert not torch.equal(bank.centers, frozen.centers)
+    assert (bank.slot_process_noise > 0).any() and (bank.variances > 0).any()
+    assert torch.equal(frozen.read(probes), prediction)
+
+
+def test_overflow_update_and_read_are_equivariant_to_coordinates():
+    gen = torch.Generator().manual_seed(9)
+    x = torch.randn(200, 8, dtype=torch.float64, generator=gen)
+    rotation, _ = torch.linalg.qr(torch.randn(8, 8, dtype=x.dtype, generator=gen))
+
+    def transform(t):
+        return 3.7 * (t @ rotation) + 15
+
+    a, b = HopfieldGASS(16), HopfieldGASS(16)
+    for batch in x[:180].split(15):
+        a.write(batch)
+        b.write(transform(batch))
+    assert len(a.centers) == len(b.centers) == 16
+    torch.testing.assert_close(transform(a.read(x[180:])), b.read(transform(x[180:])))
+
+
+def test_ambiguous_cues_cannot_reveal_which_pattern_was_erased():
+    bank = HopfieldGASS(2)
+    p = torch.tensor([[-1.0, 1.0], [1.0, 1.0]])
+    bank.write(p)
+    cue = torch.tensor([[0.0, 1.0], [0.0, 1.0]])
+    torch.testing.assert_close(bank.read(cue), p.mean(0).expand_as(p))
+    prior = bank.centers.clone()
+    with pytest.raises(ValueError):
+        bank.write(torch.tensor([[4.0, 5.0], [torch.nan, 1.0]]))
+    assert torch.equal(bank.centers, prior)
+
+
+def test_full_bank_acquires_separated_new_modes_after_representation_shift():
+    gen = torch.Generator().manual_seed(51)
+    bank = HopfieldGASS(16)
+    bank.write(torch.randn(16, 32, generator=gen) * 0.01)
+    moved = torch.randn(12, 32, generator=gen) + 15
+    for _ in range(30):
+        bank.write(moved)
+    prediction = bank.read(moved)
+    assert torch.equal(torch.cdist(prediction, moved).argmin(1), torch.arange(12))
+    assert (prediction - moved).square().mean() < 0.005

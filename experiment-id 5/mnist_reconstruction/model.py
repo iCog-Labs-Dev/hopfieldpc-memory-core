@@ -241,18 +241,7 @@ class AutoencoderVariant:
 
     @torch.no_grad()
     def _ema_write(self, logits: torch.Tensor) -> None:
-        """Apply ema.py's nearest-prototype minibatch update to a single unlabeled pool."""
-        bank = self.bank
-        slots = bank.mask.nonzero().flatten()
-        closest = torch.cdist(logits, bank.values[slots]).argmin(dim=1)
-        counts = torch.bincount(closest, minlength=len(slots))
-        sums = logits.new_zeros((len(slots), bank.dim))
-        sums.index_add_(0, closest, logits)
-        assigned = counts > 0
-        updated_slots = slots[assigned]
-        means = sums[assigned] / counts[assigned, None]
-        bank.values[updated_slots] = ema_step(bank.values[updated_slots], means)
-        bank.version += 1
+        update_ema_prototypes(self.bank, logits)
 
     @torch.no_grad()
     def generate(self, images: torch.Tensor, device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
@@ -265,6 +254,21 @@ class AutoencoderVariant:
     def reconstruct(self, images: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         z = self.encode(images)
         return self._read_output(self.memory_features(z)), z
+
+
+@torch.no_grad()
+def update_ema_prototypes(bank, observations: torch.Tensor) -> None:
+    """Apply the reconstruction UI's nearest-prototype minibatch EMA write."""
+    slots = bank.mask.nonzero().flatten()
+    closest = torch.cdist(observations, bank.values[slots]).argmin(dim=1)
+    counts = torch.bincount(closest, minlength=len(slots))
+    sums = observations.new_zeros((len(slots), bank.dim))
+    sums.index_add_(0, closest, observations)
+    assigned = counts > 0
+    updated_slots = slots[assigned]
+    means = sums[assigned] / counts[assigned, None]
+    bank.values[updated_slots] = ema_step(bank.values[updated_slots], means)
+    bank.version += 1
 
 
 def digit_overlap(prediction: torch.Tensor, target: torch.Tensor) -> torch.Tensor:

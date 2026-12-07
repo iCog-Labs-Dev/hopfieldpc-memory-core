@@ -10,6 +10,8 @@ Experiment 9 compares JKU, Dynamic and GASS on grayscale Simpsons image completi
 
 Experiment 10 tests the same trained JKU checkpoints on clean MNIST digits and latch sequences with the Hopfield read enabled, bypassed and with reordered slot pairings. [Paired clean-test results](<experiment-id 10/RESULTS.md>)
 
+Experiment 11 compares online associative memories with per-prototype process noise on MNIST and Fashion-MNIST, including standalone Hopfield GASS recall. [Implementation, results and mathematics](<experiment-id 11/README.md>)
+
 For the MNIST memory experiments, see [Experiment 5 · safeguarded GASS](<experiment-id 5/README.md>) and [Experiment 6 · retrieval-protected GASS and bottleneck readout](<experiment-id 6/README.md>).
 
 <p align="justify">

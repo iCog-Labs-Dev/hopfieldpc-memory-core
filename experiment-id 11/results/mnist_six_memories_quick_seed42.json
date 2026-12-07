@@ -1,0 +1,395 @@
+{
+  "dataset": "MNIST",
+  "seed": 42,
+  "epochs": 20,
+  "capacity": 80,
+  "train_images": 2000,
+  "test_images": 1000,
+  "dim": 32,
+  "batch_size": 256,
+  "learning_rate": 0.001,
+  "device": "cpu",
+  "image_corruption": {
+    "kind": "occlusion",
+    "level": 0.4
+  },
+  "hidden_corruption": {
+    "erase_probability": 0.35,
+    "relative_noise_std": 0.35
+  },
+  "slots_by_epoch": [
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 20,
+      "GASS": 20,
+      "Adaptive Recall GASS": 5,
+      "Hopfield GASS": 80
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 33,
+      "GASS": 21,
+      "Adaptive Recall GASS": 2,
+      "Hopfield GASS": 80
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 52,
+      "GASS": 16,
+      "Adaptive Recall GASS": 1,
+      "Hopfield GASS": 80
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 80,
+      "GASS": 11,
+      "Adaptive Recall GASS": 1,
+      "Hopfield GASS": 80
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 68,
+      "GASS": 6,
+      "Adaptive Recall GASS": 1,
+      "Hopfield GASS": 80
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 80,
+      "GASS": 11,
+      "Adaptive Recall GASS": 1,
+      "Hopfield GASS": 80
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 80,
+      "GASS": 14,
+      "Adaptive Recall GASS": 1,
+      "Hopfield GASS": 80
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 40,
+      "GASS": 17,
+      "Adaptive Recall GASS": 2,
+      "Hopfield GASS": 80
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 80,
+      "GASS": 12,
+      "Adaptive Recall GASS": 1,
+      "Hopfield GASS": 80
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 80,
+      "GASS": 7,
+      "Adaptive Recall GASS": 1,
+      "Hopfield GASS": 80
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 40,
+      "GASS": 10,
+      "Adaptive Recall GASS": 1,
+      "Hopfield GASS": 80
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 80,
+      "GASS": 14,
+      "Adaptive Recall GASS": 1,
+      "Hopfield GASS": 80
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 80,
+      "GASS": 17,
+      "Adaptive Recall GASS": 1,
+      "Hopfield GASS": 80
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 40,
+      "GASS": 18,
+      "Adaptive Recall GASS": 1,
+      "Hopfield GASS": 80
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 80,
+      "GASS": 22,
+      "Adaptive Recall GASS": 1,
+      "Hopfield GASS": 80
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 80,
+      "GASS": 27,
+      "Adaptive Recall GASS": 1,
+      "Hopfield GASS": 80
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 40,
+      "GASS": 28,
+      "Adaptive Recall GASS": 1,
+      "Hopfield GASS": 80
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 80,
+      "GASS": 27,
+      "Adaptive Recall GASS": 1,
+      "Hopfield GASS": 80
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 80,
+      "GASS": 27,
+      "Adaptive Recall GASS": 1,
+      "Hopfield GASS": 80
+    },
+    {
+      "EMA": 80,
+      "Fixed": 80,
+      "Dynamic": 41,
+      "GASS": 30,
+      "Adaptive Recall GASS": 1,
+      "Hopfield GASS": 80
+    }
+  ],
+  "pixel_mse": {
+    "Direct": {
+      "clean": 0.04066042492818087,
+      "noisy_image": 0.048479270714335145,
+      "damaged_hidden": 0.0712753464858979
+    },
+    "EMA": {
+      "clean": 0.069452422183007,
+      "noisy_image": 0.06940708475932479,
+      "damaged_hidden": 0.06910259845107794
+    },
+    "Fixed": {
+      "clean": 0.06735915942117572,
+      "noisy_image": 0.06735916050523519,
+      "damaged_hidden": 0.0673591604270041
+    },
+    "Dynamic": {
+      "clean": 0.06727352938428521,
+      "noisy_image": 0.0672908486276865,
+      "damaged_hidden": 0.06700932428985834
+    },
+    "GASS": {
+      "clean": 0.05639607914537191,
+      "noisy_image": 0.058408096665516496,
+      "damaged_hidden": 0.07005957715213298
+    },
+    "Adaptive Recall GASS": {
+      "clean": 0.04149793271068484,
+      "noisy_image": 0.04856485230568797,
+      "damaged_hidden": 0.054844028245657685
+    },
+    "Hopfield GASS": {
+      "clean": 0.04764068014826626,
+      "noisy_image": 0.052349960637278856,
+      "damaged_hidden": 0.06372682235389948
+    }
+  },
+  "adaptive_minus_comparator": {
+    "Direct": {
+      "clean": {
+        "bypass": 0.04066042492818087,
+        "memory": 0.04149793271068484,
+        "delta": 0.0008375077825039625,
+        "ci95": [
+          0.000728435212289153,
+          0.000946580352718772
+        ]
+      },
+      "noisy_image": {
+        "bypass": 0.048479270714335145,
+        "memory": 0.04856485230568797,
+        "delta": 8.55815913528204e-05,
+        "ci95": [
+          -8.24917562825358e-06,
+          0.00017941235833389437
+        ]
+      },
+      "damaged_hidden": {
+        "bypass": 0.0712753464858979,
+        "memory": 0.054844028245657685,
+        "delta": -0.016431318240240217,
+        "ci95": [
+          -0.01734991560694639,
+          -0.015512720873534044
+        ]
+      }
+    },
+    "EMA": {
+      "clean": {
+        "bypass": 0.069452422183007,
+        "memory": 0.04149793271068484,
+        "delta": -0.027954489472322167,
+        "ci95": [
+          -0.02916947242374506,
+          -0.02673950652089927
+        ]
+      },
+      "noisy_image": {
+        "bypass": 0.06940708475932479,
+        "memory": 0.04856485230568797,
+        "delta": -0.020842232453636825,
+        "ci95": [
+          -0.021994254088408827,
+          -0.019690210818864823
+        ]
+      },
+      "damaged_hidden": {
+        "bypass": 0.06910259845107794,
+        "memory": 0.054844028245657685,
+        "delta": -0.014258570205420255,
+        "ci95": [
+          -0.015217207608151597,
+          -0.013299932802688914
+        ]
+      }
+    },
+    "Fixed": {
+      "clean": {
+        "bypass": 0.06735915942117572,
+        "memory": 0.04149793271068484,
+        "delta": -0.025861226710490882,
+        "ci95": [
+          -0.026834732556005415,
+          -0.02488772086497635
+        ]
+      },
+      "noisy_image": {
+        "bypass": 0.06735916050523519,
+        "memory": 0.04856485230568797,
+        "delta": -0.018794308199547232,
+        "ci95": [
+          -0.019764982265604546,
+          -0.01782363413348992
+        ]
+      },
+      "damaged_hidden": {
+        "bypass": 0.0673591604270041,
+        "memory": 0.054844028245657685,
+        "delta": -0.012515132181346417,
+        "ci95": [
+          -0.013222355877994883,
+          -0.01180790848469795
+        ]
+      }
+    },
+    "Dynamic": {
+      "clean": {
+        "bypass": 0.06727352938428521,
+        "memory": 0.04149793271068484,
+        "delta": -0.025775596673600375,
+        "ci95": [
+          -0.026810574618252196,
+          -0.024740618728948553
+        ]
+      },
+      "noisy_image": {
+        "bypass": 0.0672908486276865,
+        "memory": 0.04856485230568797,
+        "delta": -0.018725996321998537,
+        "ci95": [
+          -0.01974224627741423,
+          -0.017709746366582846
+        ]
+      },
+      "damaged_hidden": {
+        "bypass": 0.06700932428985834,
+        "memory": 0.054844028245657685,
+        "delta": -0.01216529604420066,
+        "ci95": [
+          -0.012933959215415491,
+          -0.011396632872985828
+        ]
+      }
+    },
+    "GASS": {
+      "clean": {
+        "bypass": 0.05639607914537191,
+        "memory": 0.04149793271068484,
+        "delta": -0.014898146434687077,
+        "ci95": [
+          -0.015471835414545939,
+          -0.014324457454828216
+        ]
+      },
+      "noisy_image": {
+        "bypass": 0.058408096665516496,
+        "memory": 0.04856485230568797,
+        "delta": -0.009843244359828533,
+        "ci95": [
+          -0.010492898986529824,
+          -0.009193589733127241
+        ]
+      },
+      "damaged_hidden": {
+        "bypass": 0.07005957715213298,
+        "memory": 0.054844028245657685,
+        "delta": -0.015215548906475305,
+        "ci95": [
+          -0.016374844169446092,
+          -0.01405625364350452
+        ]
+      }
+    },
+    "Hopfield GASS": {
+      "clean": {
+        "bypass": 0.04764068014826626,
+        "memory": 0.04149793271068484,
+        "delta": -0.00614274743758142,
+        "ci95": [
+          -0.006433287885641044,
+          -0.0058522069895217965
+        ]
+      },
+      "noisy_image": {
+        "bypass": 0.052349960637278856,
+        "memory": 0.04856485230568797,
+        "delta": -0.0037851083315908907,
+        "ci95": [
+          -0.004227081844390033,
+          -0.003343134818791748
+        ]
+      },
+      "damaged_hidden": {
+        "bypass": 0.06372682235389948,
+        "memory": 0.054844028245657685,
+        "delta": -0.008882794108241797,
+        "ci95": [
+          -0.009790994399261743,
+          -0.007974593817221851
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,214 @@
+{
+  "capacity": 80,
+  "external": {
+    "url": "https://github.com/ml-jku/hopfield-layers.git",
+    "vcs_info": {
+      "commit_id": "f56f929c95b77a070ae675ea4f56b6d54d36e730",
+      "requested_revision": "f56f929c95b77a070ae675ea4f56b6d54d36e730",
+      "vcs": "git"
+    }
+  },
+  "seeds": {
+    "42": {
+      "clean": {
+        "matched_jku_max_abs_error": 8.237395412048071e-20,
+        "hopfield_gass": {
+          "correct_pattern": 80,
+          "whole_mse": 3.6549135994038213e-16,
+          "damaged_mse": null
+        },
+        "jku_cosine_beta20": {
+          "correct_pattern": 80,
+          "whole_mse": 8.370481060429882e-05,
+          "damaged_mse": null
+        }
+      },
+      "occlusion": {
+        "matched_jku_max_abs_error": 4.5130565951012613e-14,
+        "hopfield_gass": {
+          "correct_pattern": 79,
+          "whole_mse": 5.673405673139959e-05,
+          "damaged_mse": 0.00015723536949069307
+        },
+        "jku_cosine_beta20": {
+          "correct_pattern": 80,
+          "whole_mse": 0.0003102026682845376,
+          "damaged_mse": 0.0007680718528855958
+        }
+      },
+      "erasure": {
+        "matched_jku_max_abs_error": 1.5432100042289676e-14,
+        "hopfield_gass": {
+          "correct_pattern": 78,
+          "whole_mse": 0.00018451786214650171,
+          "damaged_mse": 0.00026437975238542824
+        },
+        "jku_cosine_beta20": {
+          "correct_pattern": 80,
+          "whole_mse": 0.000333568830008585,
+          "damaged_mse": 0.00035593707192827434
+        }
+      },
+      "gaussian": {
+        "matched_jku_max_abs_error": 1.1102230246251565e-16,
+        "hopfield_gass": {
+          "correct_pattern": 80,
+          "whole_mse": 8.62765809771794e-13,
+          "damaged_mse": 8.62765809771794e-13
+        },
+        "jku_cosine_beta20": {
+          "correct_pattern": 80,
+          "whole_mse": 0.0007810407161900733,
+          "damaged_mse": 0.0007810407161900733
+        }
+      },
+      "salt_pepper": {
+        "matched_jku_max_abs_error": 5.134781488891349e-16,
+        "hopfield_gass": {
+          "correct_pattern": 80,
+          "whole_mse": 3.2213524976049095e-08,
+          "damaged_mse": 4.201747440556425e-08
+        },
+        "jku_cosine_beta20": {
+          "correct_pattern": 77,
+          "whole_mse": 0.00901123368088442,
+          "damaged_mse": 0.009689077433726283
+        }
+      }
+    },
+    "43": {
+      "clean": {
+        "matched_jku_max_abs_error": 1.1102230246251565e-16,
+        "hopfield_gass": {
+          "correct_pattern": 80,
+          "whole_mse": 1.9978738490852652e-16,
+          "damaged_mse": null
+        },
+        "jku_cosine_beta20": {
+          "correct_pattern": 80,
+          "whole_mse": 2.716952260969455e-05,
+          "damaged_mse": null
+        }
+      },
+      "occlusion": {
+        "matched_jku_max_abs_error": 1.2434497875801753e-14,
+        "hopfield_gass": {
+          "correct_pattern": 79,
+          "whole_mse": 0.000832100978941352,
+          "damaged_mse": 0.0032812197997430376
+        },
+        "jku_cosine_beta20": {
+          "correct_pattern": 80,
+          "whole_mse": 0.0002705124410106674,
+          "damaged_mse": 0.000826697632972373
+        }
+      },
+      "erasure": {
+        "matched_jku_max_abs_error": 3.347322419244847e-14,
+        "hopfield_gass": {
+          "correct_pattern": 80,
+          "whole_mse": 9.977690892615536e-06,
+          "damaged_mse": 1.0388901353087489e-05
+        },
+        "jku_cosine_beta20": {
+          "correct_pattern": 80,
+          "whole_mse": 0.00016333513095801117,
+          "damaged_mse": 0.00017441415305322777
+        }
+      },
+      "gaussian": {
+        "matched_jku_max_abs_error": 1.1117307432712692e-19,
+        "hopfield_gass": {
+          "correct_pattern": 80,
+          "whole_mse": 5.699644984303712e-16,
+          "damaged_mse": 5.699644984303712e-16
+        },
+        "jku_cosine_beta20": {
+          "correct_pattern": 80,
+          "whole_mse": 0.0005746723874287451,
+          "damaged_mse": 0.0005746723874287451
+        }
+      },
+      "salt_pepper": {
+        "matched_jku_max_abs_error": 7.91033905045424e-16,
+        "hopfield_gass": {
+          "correct_pattern": 80,
+          "whole_mse": 1.4269058924552397e-08,
+          "damaged_mse": 2.2437354477160627e-08
+        },
+        "jku_cosine_beta20": {
+          "correct_pattern": 79,
+          "whole_mse": 0.007884215317959117,
+          "damaged_mse": 0.008594842176038805
+        }
+      }
+    },
+    "44": {
+      "clean": {
+        "matched_jku_max_abs_error": 5.886878983417387e-20,
+        "hopfield_gass": {
+          "correct_pattern": 80,
+          "whole_mse": 6.714715086933504e-16,
+          "damaged_mse": null
+        },
+        "jku_cosine_beta20": {
+          "correct_pattern": 80,
+          "whole_mse": 4.3443221433946216e-05,
+          "damaged_mse": null
+        }
+      },
+      "occlusion": {
+        "matched_jku_max_abs_error": 4.440892098500626e-15,
+        "hopfield_gass": {
+          "correct_pattern": 79,
+          "whole_mse": 0.000916860589697667,
+          "damaged_mse": 0.004096264755853629
+        },
+        "jku_cosine_beta20": {
+          "correct_pattern": 80,
+          "whole_mse": 0.00031163540978891796,
+          "damaged_mse": 0.0008378966872742444
+        }
+      },
+      "erasure": {
+        "matched_jku_max_abs_error": 4.440892098500626e-16,
+        "hopfield_gass": {
+          "correct_pattern": 80,
+          "whole_mse": 3.9671361258824116e-08,
+          "damaged_mse": 4.762098273920915e-08
+        },
+        "jku_cosine_beta20": {
+          "correct_pattern": 80,
+          "whole_mse": 0.000280268529670478,
+          "damaged_mse": 0.00030103526881437165
+        }
+      },
+      "gaussian": {
+        "matched_jku_max_abs_error": 1.1102230246251565e-16,
+        "hopfield_gass": {
+          "correct_pattern": 80,
+          "whole_mse": 4.618002776577171e-12,
+          "damaged_mse": 4.618002776577171e-12
+        },
+        "jku_cosine_beta20": {
+          "correct_pattern": 80,
+          "whole_mse": 0.000832326856578338,
+          "damaged_mse": 0.000832326856578338
+        }
+      },
+      "salt_pepper": {
+        "matched_jku_max_abs_error": 3.7470027081099033e-16,
+        "hopfield_gass": {
+          "correct_pattern": 80,
+          "whole_mse": 5.535697686985582e-07,
+          "damaged_mse": 9.121871704740475e-07
+        },
+        "jku_cosine_beta20": {
+          "correct_pattern": 79,
+          "whole_mse": 0.009032682450744612,
+          "damaged_mse": 0.009681370529326742
+        }
+      }
+    }
+  }
+}

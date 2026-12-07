@@ -1,0 +1,10 @@
+name = "exp11"
+version = "0.1.0"
+defaultTargets = ["Experiment11"]
+
+[[lean_lib]]
+name = "Experiment11"
+
+[[require]]
+name = "gass"
+path = "../../experiment-id 5/lean"

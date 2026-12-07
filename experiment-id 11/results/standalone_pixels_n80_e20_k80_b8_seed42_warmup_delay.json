@@ -1,0 +1,573 @@
+{
+  "dataset": "MNIST",
+  "representation": "784 raw grayscale pixels in [0,1]",
+  "config": {
+    "capacity": 80,
+    "epochs": 20,
+    "warmup": "delay",
+    "batch_size": 8,
+    "train_limit": 80,
+    "test_limit": 10000,
+    "seed": 42,
+    "threads": 4
+  },
+  "bank": {
+    "addressing": "hopfield-corrected",
+    "process_noise": "local",
+    "representation_drift": 0.0,
+    "calibration": {
+      "reference_patterns": 40,
+      "noise_fit_patterns": 40,
+      "noise_fit_pairs": 520,
+      "zero_fill": false
+    }
+  },
+  "counts": {
+    "enrolled": 80,
+    "seen_scored": 80,
+    "unseen_scored": 10000
+  },
+  "training_severity_ranges": {
+    "clean": [
+      0.0,
+      0.0
+    ],
+    "occlusion": [
+      0.15,
+      0.6
+    ],
+    "erasure": [
+      0.1,
+      0.6
+    ],
+    "gaussian": [
+      0.05,
+      0.5
+    ],
+    "salt_pepper": [
+      0.05,
+      0.5
+    ]
+  },
+  "mse_definition": "Squared errors summed over the indicated coordinates divided by their count; null for an empty region. Damaged is the intervention mask; changed means cue != target.",
+  "history": [
+    {
+      "epoch": 1,
+      "slots": 0,
+      "scored": 0,
+      "prewrite_mse": null,
+      "R": 1.0,
+      "min_Q": null,
+      "max_Q": null
+    },
+    {
+      "epoch": 2,
+      "slots": 1,
+      "scored": 79,
+      "prewrite_mse": 0.07956458768193747,
+      "R": 0.1644525759469334,
+      "min_Q": 0.0034867844010000007,
+      "max_Q": 0.0034867844010000007
+    },
+    {
+      "epoch": 3,
+      "slots": 1,
+      "scored": 80,
+      "prewrite_mse": 0.06899706833374382,
+      "R": 0.11899757235487603,
+      "min_Q": 0.001215766545905693,
+      "max_Q": 0.001215766545905693
+    },
+    {
+      "epoch": 4,
+      "slots": 1,
+      "scored": 80,
+      "prewrite_mse": 0.06821780758246083,
+      "R": 0.10235307688110791,
+      "min_Q": 0.0004239115827521621,
+      "max_Q": 0.0004239115827521621
+    },
+    {
+      "epoch": 5,
+      "slots": 1,
+      "scored": 80,
+      "prewrite_mse": 0.06770012263834108,
+      "R": 0.09389834066078992,
+      "min_Q": 0.0001478088294143459,
+      "max_Q": 0.0001478088294143459
+    },
+    {
+      "epoch": 6,
+      "slots": 1,
+      "scored": 80,
+      "prewrite_mse": 0.06736622053668558,
+      "R": 0.08860740288008474,
+      "min_Q": 5.1537752073201124e-05,
+      "max_Q": 5.1537752073201124e-05
+    },
+    {
+      "epoch": 7,
+      "slots": 1,
+      "scored": 80,
+      "prewrite_mse": 0.06718517049927894,
+      "R": 0.08509543453274943,
+      "min_Q": 1.797010299914431e-05,
+      "max_Q": 1.797010299914431e-05
+    },
+    {
+      "epoch": 8,
+      "slots": 1,
+      "scored": 80,
+      "prewrite_mse": 0.06700271174810539,
+      "R": 0.08254716371801082,
+      "min_Q": 6.265787482177969e-06,
+      "max_Q": 6.265787482177969e-06
+    },
+    {
+      "epoch": 9,
+      "slots": 1,
+      "scored": 80,
+      "prewrite_mse": 0.06690471358026803,
+      "R": 0.08061599703433889,
+      "min_Q": 2.184745005283921e-06,
+      "max_Q": 2.184745005283921e-06
+    },
+    {
+      "epoch": 10,
+      "slots": 1,
+      "scored": 80,
+      "prewrite_mse": 0.06628536505738522,
+      "R": 0.07893683224843126,
+      "min_Q": 7.617734804586638e-07,
+      "max_Q": 7.617734804586638e-07
+    },
+    {
+      "epoch": 11,
+      "slots": 1,
+      "scored": 80,
+      "prewrite_mse": 0.06677868358088765,
+      "R": 0.07773305515263487,
+      "min_Q": 2.6561398887587465e-07,
+      "max_Q": 2.6561398887587465e-07
+    },
+    {
+      "epoch": 12,
+      "slots": 1,
+      "scored": 80,
+      "prewrite_mse": 0.06673083336228512,
+      "R": 0.0767418640003511,
+      "min_Q": 9.26138713099787e-08,
+      "max_Q": 9.26138713099787e-08
+    },
+    {
+      "epoch": 13,
+      "slots": 1,
+      "scored": 80,
+      "prewrite_mse": 0.06671200092550725,
+      "R": 0.07591294969664503,
+      "min_Q": 3.229246017998552e-08,
+      "max_Q": 3.229246017998552e-08
+    },
+    {
+      "epoch": 14,
+      "slots": 1,
+      "scored": 80,
+      "prewrite_mse": 0.06671367865073749,
+      "R": 0.07521071526565973,
+      "min_Q": 1.1259684642548716e-08,
+      "max_Q": 1.1259684642548716e-08
+    },
+    {
+      "epoch": 15,
+      "slots": 1,
+      "scored": 80,
+      "prewrite_mse": 0.06670203234649527,
+      "R": 0.07456607762619481,
+      "min_Q": 3.926009277181812e-09,
+      "max_Q": 3.926009277181812e-09
+    },
+    {
+      "epoch": 16,
+      "slots": 1,
+      "scored": 80,
+      "prewrite_mse": 0.06667095996871567,
+      "R": 0.07401906994248242,
+      "min_Q": 1.3689147905858827e-09,
+      "max_Q": 1.3689147905858827e-09
+    },
+    {
+      "epoch": 17,
+      "slots": 1,
+      "scored": 80,
+      "prewrite_mse": 0.0666593670959473,
+      "R": 0.0735619455420765,
+      "min_Q": 4.773110738113036e-10,
+      "max_Q": 4.773110738113036e-10
+    },
+    {
+      "epoch": 18,
+      "slots": 1,
+      "scored": 80,
+      "prewrite_mse": 0.06665767543211257,
+      "R": 0.07315777438625148,
+      "min_Q": 1.6642808065898128e-10,
+      "max_Q": 1.6642808065898128e-10
+    },
+    {
+      "epoch": 19,
+      "slots": 1,
+      "scored": 80,
+      "prewrite_mse": 0.06664782959610552,
+      "R": 0.07275020886698942,
+      "min_Q": 5.8029883553010573e-11,
+      "max_Q": 5.8029883553010573e-11
+    },
+    {
+      "epoch": 20,
+      "slots": 1,
+      "scored": 80,
+      "prewrite_mse": 0.06665226228941407,
+      "R": 0.07243094464826821,
+      "min_Q": 2.0233769276448374e-11,
+      "max_Q": 2.0233769276448374e-11
+    }
+  ],
+  "seen": {
+    "clean": {
+      "test_level": 0.0,
+      "pixels": {
+        "whole": 62720,
+        "damaged": 0,
+        "intact": 62720,
+        "changed": 0
+      },
+      "damaged_ink_pixels": 0,
+      "methods": {
+        "input": {
+          "whole_mse": 0.0,
+          "damaged_mse": null,
+          "intact_mse": 0.0,
+          "changed_mse": null,
+          "damaged_stroke_recall": null
+        },
+        "prototype_read": {
+          "whole_mse": 0.0665895315295487,
+          "damaged_mse": null,
+          "intact_mse": 0.0665895315295487,
+          "changed_mse": null,
+          "damaged_stroke_recall": null
+        },
+        "adaptive_recall": {
+          "whole_mse": 0.002757891423209343,
+          "damaged_mse": null,
+          "intact_mse": 0.002757891423209343,
+          "changed_mse": null,
+          "damaged_stroke_recall": null
+        }
+      }
+    },
+    "occlusion": {
+      "test_level": 0.4,
+      "pixels": {
+        "whole": 62720,
+        "damaged": 9680,
+        "intact": 53040,
+        "changed": 2776
+      },
+      "damaged_ink_pixels": 1939,
+      "methods": {
+        "input": {
+          "whole_mse": 0.02621540607821348,
+          "damaged_mse": 0.16985849888693694,
+          "intact_mse": 0.0,
+          "changed_mse": 0.5923019701821144,
+          "damaged_stroke_recall": 0.0
+        },
+        "prototype_read": {
+          "whole_mse": 0.0665895315295487,
+          "damaged_mse": 0.10495777897669778,
+          "intact_mse": 0.05958718169379452,
+          "changed_mse": 0.22874209794356704,
+          "damaged_stroke_recall": 0.09902011346054668
+        },
+        "adaptive_recall": {
+          "whole_mse": 0.02503704703912239,
+          "damaged_mse": 0.13612892036291857,
+          "intact_mse": 0.004762361259063057,
+          "changed_mse": 0.46146251434272123,
+          "damaged_stroke_recall": 0.0
+        }
+      }
+    },
+    "erasure": {
+      "test_level": 0.35,
+      "pixels": {
+        "whole": 62720,
+        "damaged": 21892,
+        "intact": 40828,
+        "changed": 4129
+      },
+      "damaged_ink_pixels": 2873,
+      "methods": {
+        "input": {
+          "whole_mse": 0.03903574121609853,
+          "damaged_mse": 0.11183636438304857,
+          "intact_mse": 0.0,
+          "changed_mse": 0.5929575415533299,
+          "damaged_stroke_recall": 0.0
+        },
+        "prototype_read": {
+          "whole_mse": 0.0665895315295487,
+          "damaged_mse": 0.06686634093065312,
+          "intact_mse": 0.06644110614968742,
+          "changed_mse": 0.24908715934154263,
+          "damaged_stroke_recall": 0.09189001044204664
+        },
+        "adaptive_recall": {
+          "whole_mse": 0.03571185304709834,
+          "damaged_mse": 0.09106033008889954,
+          "intact_mse": 0.006033963868125299,
+          "changed_mse": 0.4734362931734061,
+          "damaged_stroke_recall": 0.0
+        }
+      }
+    },
+    "gaussian": {
+      "test_level": 0.3,
+      "pixels": {
+        "whole": 62720,
+        "damaged": 62720,
+        "intact": 0,
+        "changed": 36816
+      },
+      "damaged_ink_pixels": 8230,
+      "methods": {
+        "input": {
+          "whole_mse": 0.046621912677023376,
+          "damaged_mse": 0.046621912677023376,
+          "intact_mse": null,
+          "changed_mse": 0.07942542272661088,
+          "damaged_stroke_recall": 0.8845686512758202
+        },
+        "prototype_read": {
+          "whole_mse": 0.0665895315295487,
+          "damaged_mse": 0.0665895315295487,
+          "intact_mse": null,
+          "changed_mse": 0.09208865454739841,
+          "damaged_stroke_recall": 0.0945321992709599
+        },
+        "adaptive_recall": {
+          "whole_mse": 0.03662195371956956,
+          "damaged_mse": 0.03662195371956956,
+          "intact_mse": null,
+          "changed_mse": 0.05952462411052492,
+          "damaged_stroke_recall": 0.7984204131227217
+        }
+      }
+    },
+    "salt_pepper": {
+      "test_level": 0.3,
+      "pixels": {
+        "whole": 62720,
+        "damaged": 18903,
+        "intact": 43817,
+        "changed": 11148
+      },
+      "damaged_ink_pixels": 2432,
+      "methods": {
+        "input": {
+          "whole_mse": 0.14539441626700683,
+          "damaged_mse": 0.4824174886667021,
+          "intact_mse": 0.0,
+          "changed_mse": 0.818006618969023,
+          "damaged_stroke_recall": 0.4946546052631579
+        },
+        "prototype_read": {
+          "whole_mse": 0.0665895315295487,
+          "damaged_mse": 0.06621299851507233,
+          "intact_mse": 0.06675197084699735,
+          "changed_mse": 0.09191378416641764,
+          "damaged_stroke_recall": 0.09457236842105263
+        },
+        "adaptive_recall": {
+          "whole_mse": 0.055155365490233255,
+          "damaged_mse": 0.1133239393799646,
+          "intact_mse": 0.030060983121801103,
+          "changed_mse": 0.18301270648494067,
+          "damaged_stroke_recall": 0.3754111842105263
+        }
+      }
+    }
+  },
+  "unseen": {
+    "clean": {
+      "test_level": 0.0,
+      "pixels": {
+        "whole": 7840000,
+        "damaged": 0,
+        "intact": 7840000,
+        "changed": 0
+      },
+      "damaged_ink_pixels": 0,
+      "methods": {
+        "input": {
+          "whole_mse": 0.0,
+          "damaged_mse": null,
+          "intact_mse": 0.0,
+          "changed_mse": null,
+          "damaged_stroke_recall": null
+        },
+        "prototype_read": {
+          "whole_mse": 0.06798639615583561,
+          "damaged_mse": null,
+          "intact_mse": 0.06798639615583561,
+          "changed_mse": null,
+          "damaged_stroke_recall": null
+        },
+        "adaptive_recall": {
+          "whole_mse": 0.0030335234118146802,
+          "damaged_mse": null,
+          "intact_mse": 0.0030335234118146802,
+          "changed_mse": null,
+          "damaged_stroke_recall": null
+        }
+      }
+    },
+    "occlusion": {
+      "test_level": 0.4,
+      "pixels": {
+        "whole": 7840000,
+        "damaged": 1210000,
+        "intact": 6630000,
+        "changed": 419920
+      },
+      "damaged_ink_pixels": 296270,
+      "methods": {
+        "input": {
+          "whole_mse": 0.032240905189841025,
+          "damaged_mse": 0.20889974932921787,
+          "intact_mse": 0.0,
+          "changed_mse": 0.6019448863792,
+          "damaged_stroke_recall": 0.0
+        },
+        "prototype_read": {
+          "whole_mse": 0.06798639615583561,
+          "damaged_mse": 0.12042031103013692,
+          "intact_mse": 0.05841700897666448,
+          "changed_mse": 0.23728445543843102,
+          "damaged_stroke_recall": 0.09417423296317548
+        },
+        "adaptive_recall": {
+          "whole_mse": 0.029998794501895586,
+          "damaged_mse": 0.16505492797347868,
+          "intact_mse": 0.0053505408818932355,
+          "changed_mse": 0.4643246469241207,
+          "damaged_stroke_recall": 0.0
+        }
+      }
+    },
+    "erasure": {
+      "test_level": 0.35,
+      "pixels": {
+        "whole": 7840000,
+        "damaged": 2743409,
+        "intact": 5096591,
+        "changed": 528788
+      },
+      "damaged_ink_pixels": 368675,
+      "methods": {
+        "input": {
+          "whole_mse": 0.03992631944664294,
+          "damaged_mse": 0.11409977311501152,
+          "intact_mse": 0.0,
+          "changed_mse": 0.5919618910824009,
+          "damaged_stroke_recall": 0.0
+        },
+        "prototype_read": {
+          "whole_mse": 0.06798639615583561,
+          "damaged_mse": 0.06806842043341806,
+          "intact_mse": 0.06794224387025134,
+          "changed_mse": 0.251241846890012,
+          "damaged_stroke_recall": 0.0886580321421306
+        },
+        "adaptive_recall": {
+          "whole_mse": 0.03660495105292846,
+          "damaged_mse": 0.0928527103480707,
+          "intact_mse": 0.006327730636354542,
+          "changed_mse": 0.47233003626210535,
+          "damaged_stroke_recall": 0.0
+        }
+      }
+    },
+    "gaussian": {
+      "test_level": 0.3,
+      "pixels": {
+        "whole": 7840000,
+        "damaged": 7840000,
+        "intact": 0,
+        "changed": 4646957
+      },
+      "damaged_ink_pixels": 1052359,
+      "methods": {
+        "input": {
+          "whole_mse": 0.04658121839551916,
+          "damaged_mse": 0.04658121839551916,
+          "intact_mse": null,
+          "changed_mse": 0.07858836486347306,
+          "damaged_stroke_recall": 0.8774410633633579
+        },
+        "prototype_read": {
+          "whole_mse": 0.06798639615583561,
+          "damaged_mse": 0.06798639615583561,
+          "intact_mse": null,
+          "changed_mse": 0.09542995254596046,
+          "damaged_stroke_recall": 0.0888261515319392
+        },
+        "adaptive_recall": {
+          "whole_mse": 0.03685317655944725,
+          "damaged_mse": 0.03685317655944725,
+          "intact_mse": null,
+          "changed_mse": 0.05945598270290222,
+          "damaged_stroke_recall": 0.783331543703242
+        }
+      }
+    },
+    "salt_pepper": {
+      "test_level": 0.3,
+      "pixels": {
+        "whole": 7840000,
+        "damaged": 2349855,
+        "intact": 5490145,
+        "changed": 1392659
+      },
+      "damaged_ink_pixels": 315732,
+      "methods": {
+        "input": {
+          "whole_mse": 0.14427242620366723,
+          "damaged_mse": 0.4813470709625705,
+          "intact_mse": 0.0,
+          "changed_mse": 0.81218433330539,
+          "damaged_stroke_recall": 0.5003072225811764
+        },
+        "prototype_read": {
+          "whole_mse": 0.06798639615583561,
+          "damaged_mse": 0.06801769947229651,
+          "intact_mse": 0.06797299792050626,
+          "changed_mse": 0.0955293024359813,
+          "damaged_stroke_recall": 0.08874931904273245
+        },
+        "adaptive_recall": {
+          "whole_mse": 0.05552800767308297,
+          "damaged_mse": 0.1137381507834191,
+          "intact_mse": 0.030613293063807848,
+          "changed_mse": 0.1832264910197435,
+          "damaged_stroke_recall": 0.3763539964273498
+        }
+      }
+    }
+  },
+  "figure": {
+    "file": "standalone_pixels_n80_e20_k80_b8_seed42_warmup_delay.png",
+    "official_test_index": 4
+  }
+}
