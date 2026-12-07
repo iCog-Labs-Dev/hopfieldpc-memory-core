@@ -17,10 +17,10 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 from gass_reader import FrozenGASS
+from hopfield_writes import add_hopfield_write, arm_suffix, selected_bank
 from online_gass import WARMUP_MODES, OnlineGASS, add_write_option, warmup_indices, write_suffix
 
 from benchmarks.mnist_baseline import load_mnist
-from hopfieldpc.gass import HopfieldGASS
 
 # Severity is side / image width, Bernoulli probability, or pixel standard deviation.
 # The training sampler varies severity. The test protocol fixes it for reproducibility.
@@ -134,7 +134,7 @@ def train_bank(train, args):
 
 
 def train_associative_bank(train, args):
-    bank = HopfieldGASS(args.capacity, global_soft_write=bool(args.global_soft_write))
+    bank = selected_bank(args)
     shuffle = rng(args.seed + 1)
     history = []
     for epoch in range(1, args.epochs + 1):
@@ -257,6 +257,7 @@ def render(examples, index, digit, path):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     add_write_option(parser)
+    add_hopfield_write(parser)
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data")
     parser.add_argument("--capacity", type=int, default=80)
     parser.add_argument(
@@ -286,6 +287,8 @@ def main(argv=None):
         "--output", type=Path, help="JSON report; the example PNG uses the same stem"
     )
     args = parser.parse_args(argv)
+    if args.memory == "proposal" and args.hopfield_write != "baseline":
+        parser.error("--hopfield-write selects an arm of --memory hopfield")
     if min(
         args.capacity, args.epochs, args.batch_size, args.test_limit, args.threads
     ) < 1 or args.train_limit < (2 if args.memory == "proposal" else 1):
@@ -339,7 +342,7 @@ def main(argv=None):
     suffix = "" if args.warmup == "none" else f"_warmup_{args.warmup}"
     if args.memory == "hopfield":
         suffix += "_hopfield"
-    suffix += write_suffix(args.global_soft_write)
+    suffix += write_suffix(args.global_soft_write) + arm_suffix(args)
     bank_info["global_soft_write"] = bank.global_soft_write
     path = args.output or HERE / "results" / (
         f"standalone_pixels_n{len(train)}_e{args.epochs}_k{args.capacity}_b{args.batch_size}_seed{args.seed}{suffix}.json"

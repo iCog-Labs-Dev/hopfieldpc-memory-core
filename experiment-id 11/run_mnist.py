@@ -16,6 +16,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 from gass_reader import FrozenGASS
+from hopfield_writes import add_hopfield_write, arm_suffix, selected_bank
 from online_gass import (
     PROFILES,
     RETRIEVAL_COMPARISON,
@@ -28,7 +29,7 @@ from online_gass import (
 )
 
 from benchmarks.mnist_baseline import ClassifierHead, MnistEncoder, load_mnist
-from hopfieldpc.gass import HopfieldGASS
+from hopfieldpc.gass import HopfieldGASS as HopfieldGASS
 
 
 class DigitModel(nn.Module):
@@ -316,6 +317,7 @@ def evaluate_banks(model, banks, data, args, reference="fixed", *, contrasts=Non
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     add_write_option(parser)
+    add_hopfield_write(parser)
     parser.add_argument("--profile", choices=PROFILES, default="proposal",
                         help="Proposal trains on observed cues; legacy reproduces the original two-view objective")
     parser.add_argument("--readout", choices=("zero-fill", "unmasked", "full"),
@@ -352,6 +354,8 @@ def parse_args(argv=None):
     parser.add_argument("--train-limit", type=int, help="Seeded subset from the official train split")
     parser.add_argument("--test-limit", type=int, help="Use only the first N official test images")
     args = parser.parse_args(argv)
+    if args.hopfield_write != "baseline":
+        args.compare_hopfield_gass = True
     for field, value in PROFILES[args.profile].items():
         if getattr(args, field) is None:
             setattr(args, field, value)
@@ -379,7 +383,7 @@ def parse_args(argv=None):
             suffix += f"_warmup_{args.warmup}"
         if args.compare_hopfield_gass:
             suffix += "_with_hopfield_gass"
-        suffix += write_suffix(args.global_soft_write)
+        suffix += write_suffix(args.global_soft_write) + arm_suffix(args)
         args.output = HERE / "results" / f"mnist{suffix}.json"
     if min(args.epochs, args.batch_size, args.dim, args.capacity, args.threads) < 1:
         parser.error("epochs, batch size, dimension, capacity, and threads must be positive")
@@ -435,8 +439,7 @@ def main(argv=None):
                                             global_soft_write=args.global_soft_write is not False)
                     warmup_modes[arm] = warmup
         reference = next(iter(banks))
-        associative_bank = (HopfieldGASS(args.capacity, global_soft_write=bool(args.global_soft_write))
-                            if args.compare_hopfield_gass else None)
+        associative_bank = selected_bank(args) if args.compare_hopfield_gass else None
         histories = train_banks(model, banks, (x, y), args, warmup_modes=warmup_modes, associative_bank=associative_bank)
         readers = banks
         if args.readout != "full":

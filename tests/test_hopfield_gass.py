@@ -4,7 +4,7 @@ import pytest
 import torch
 from torch.nn import functional as F
 
-from hopfieldpc.gass import HopfieldGASS
+from hopfieldpc.gass import CompatibilityGatedHopfieldGASS, HopfieldGASS
 
 
 def test_global_soft_write_uses_fractional_mass_and_preserves_read_rule():
@@ -82,12 +82,16 @@ def test_first_pass_recovers_independent_signed_patterns(seed):
     ).square().mean()
 
 
-def test_same_static_update_as_official_jku_and_closed_form():
+@pytest.mark.parametrize("bank_type", [HopfieldGASS, CompatibilityGatedHopfieldGASS])
+def test_same_static_update_as_official_jku_and_closed_form(bank_type):
     Hopfield = pytest.importorskip("hflayers").Hopfield
     gen = torch.Generator().manual_seed(17)
     p = torch.randn(24, 13, dtype=torch.float64, generator=gen)
-    bank = HopfieldGASS(len(p))
+    bank = bank_type(len(p))
     bank.write(p)
+    if bank_type is CompatibilityGatedHopfieldGASS:
+        bank.write(p + .05, freeze_layout=True)
+        p = bank.centers
     # Out-of-bank queries include an ambiguous midpoint to exercise soft mixtures.
     cue = torch.cat(
         (torch.randn(20, 13, dtype=p.dtype, generator=gen), p.mean(0, keepdim=True))

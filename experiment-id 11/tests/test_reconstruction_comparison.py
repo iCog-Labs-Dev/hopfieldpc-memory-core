@@ -119,6 +119,8 @@ def test_ui_worker_preview_and_results(dataset, data, tmp_path):
         soft = dataset == "MNIST"
         assert ui.write_mode.get() == "Bank defaults"
         ui.write_mode.set("Global soft" if soft else "Winner only")
+        if soft:
+            ui.hopfield_arm.set("cutoff")
         ui.start()
         deadline = monotonic() + 60
         while ui.last_report is None and monotonic() < deadline:
@@ -130,6 +132,9 @@ def test_ui_worker_preview_and_results(dataset, data, tmp_path):
         assert ui.last_report["global_soft_write"] is soft
         assert ui.snapshot.hopfield_gass.global_soft_write is soft
         assert ui.snapshot.adaptive.global_soft_write is soft
+        if soft:
+            assert ui.snapshot.hopfield_gass.cutoff == .1
+            assert ui.last_report["hopfield_write"] == "cutoff"
         assert len(ui.scores.get_children()) == len(comparison.NAMES)
         if dataset == "MNIST":
             assert ui.variant_names[:2] == ("Direct", comparison.HOPFIELD_GASS)

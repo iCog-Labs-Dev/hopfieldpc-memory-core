@@ -4,6 +4,8 @@
 
 [Mathematical reference and worked examples](HOPFIELD_GASS_MATH.md)
 
+The experimental compatibility-gated writer can withhold evidence from distant prototypes. Select the **Hopfield GASS write arm** in either reconstruction UI or use `--hopfield-write gated` in the standalone, classification or autoencoder runner. [Maths, seven comparison arms and reproduction](COMPATIBILITY_WRITES.md) · [Three-seed benchmarks and figures](results/compatibility/REPORT.md)
+
 The standalone experiment defaults to `HopfieldGASS`. Give it a vector or a batch of numeric vectors. Each distinct observation occupies one slot until capacity. At capacity, a novel observation can replace a prototype when it reduces nearest-prototype squared error over the incoming batch and the old centers. Assigned observations then move the centers by per-slot scalar Kalman gains. The local process variance tracks squared center motion with an exponential average of weight 0.1.
 
 ### Toggle global soft writes

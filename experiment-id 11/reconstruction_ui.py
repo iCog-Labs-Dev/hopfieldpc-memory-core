@@ -23,6 +23,7 @@ from reconstruction_comparison import (
 
 # isort: split
 from mnist_reconstruction.model import vector_images
+from hopfield_writes import ARMS
 from mnist_reconstruction.ui import RealtimeAutoencoderUI
 
 
@@ -65,6 +66,10 @@ class ComparisonUI(RealtimeAutoencoderUI):
         self.write_mode = ttk.Combobox(write_controls, state="readonly", values=tuple(self.write_modes), width=14)
         self.write_mode.current(tuple(self.write_modes.values()).index(args.global_soft_write))
         self.write_mode.pack(side=tk.LEFT, padx=6)
+        ttk.Label(write_controls, text="Hopfield GASS write arm").pack(side=tk.LEFT)
+        self.hopfield_arm = ttk.Combobox(write_controls, state="readonly", values=("baseline", *ARMS), width=14)
+        self.hopfield_arm.set(args.hopfield_write)
+        self.hopfield_arm.pack(side=tk.LEFT, padx=6)
         self.bank_caption = self.bank_header.winfo_children()[0]
         self.show_stored = tk.BooleanVar(value=False)
         ttk.Checkbutton(
@@ -105,7 +110,8 @@ class ComparisonUI(RealtimeAutoencoderUI):
             try:
                 report = json.loads(path.read_text(encoding="utf8"))
                 if (report["dataset"] == args.dataset and set(report["pixel_mse"]) == set(NAMES)
-                        and report.get("global_soft_write") == args.global_soft_write):
+                        and report.get("global_soft_write") == args.global_soft_write
+                        and report.get("hopfield_write", "baseline") == args.hopfield_write):
                     self.show_report(report)
                     notebook.select(metrics)
                     self.status_text.set(f"Saved comparison · {path.name}")
@@ -127,7 +133,7 @@ class ComparisonUI(RealtimeAutoencoderUI):
             self.status_text.set(str(exc))
             return
         options.update(epochs=epochs, learning_rate=lr, noise=kind, noise_level=level,
-                       global_soft_write=self.write_modes[self.write_mode.get()])
+                       global_soft_write=self.write_modes[self.write_mode.get()], hopfield_write=self.hopfield_arm.get())
         self.run_args = Namespace(**options)
         self.snapshot = self.last_report = self.display_clean = self.display_noisy = (
             None
@@ -248,7 +254,8 @@ class ComparisonUI(RealtimeAutoencoderUI):
         self.score_caption.configure(
             text=f"Mean pixel MSE on {report['test_images']:,} held-out images · "
             f"{report['epochs']} epochs · seed {report['seed']} · capacity {report['capacity']} · "
-            f"{mode} writes · {condition['kind']} {condition['level']:g} · lower is better"
+            f"{mode} writes · Hopfield {report.get('hopfield_write', 'baseline')} · "
+            f"{condition['kind']} {condition['level']:g} · lower is better"
         )
 
     def poll_queue(self):

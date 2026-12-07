@@ -22,6 +22,7 @@ from run_mnist import (
     paired,
 )
 from online_gass import add_write_option, write_suffix
+from hopfield_writes import add_hopfield_write, arm_suffix, selected_bank
 
 sys.path.append(str(ROOT / "experiment-id 5"))
 sys.path.append(str(ROOT / "experiment-id 6"))
@@ -36,7 +37,6 @@ from mnist_reconstruction.model import (
 
 from benchmarks.mnist_baseline import corrupt_images, resolve_device
 from hopfieldpc.functional import hopfield_retrieve
-from hopfieldpc.gass import HopfieldGASS
 
 ADAPTIVE = "Adaptive Recall GASS"
 HOPFIELD_GASS = "Hopfield GASS"
@@ -65,6 +65,7 @@ def settings(dataset, argv=None):
         description=f"Experiment 11 {dataset} reconstruction comparison"
     )
     add_write_option(parser)
+    add_hopfield_write(parser)
     parser.add_argument(
         "--benchmark",
         action="store_true",
@@ -141,7 +142,7 @@ class Comparison:
                 )
             self.banks[name] = bank.to(self.device)
         self.adaptive = OnlineGASS(capacity=args.capacity, global_soft_write=args.global_soft_write is not False)
-        self.hopfield_gass = HopfieldGASS(args.capacity, global_soft_write=bool(args.global_soft_write))
+        self.hopfield_gass = selected_bank(args)
         self.reader = None
 
     def train_batch(self, x, optimizer, generator):
@@ -317,6 +318,7 @@ def run(args, *, stopped=lambda: False, progress=lambda message: None, preview=N
     report = {
         "dataset": args.dataset,
         "global_soft_write": args.global_soft_write,
+        "hopfield_write": args.hopfield_write,
         "seed": args.seed,
         "epochs": args.epochs,
         "capacity": args.capacity,
@@ -348,7 +350,7 @@ def report_path(args):
         args.output
         or HERE
         / "results"
-        / f"{args.dataset.lower()}_six_memories{size}_seed{args.seed}{write_suffix(args.global_soft_write)}.json"
+        / f"{args.dataset.lower()}_six_memories{size}_seed{args.seed}{write_suffix(args.global_soft_write)}{arm_suffix(args)}.json"
     )
 
 

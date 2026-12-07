@@ -34,6 +34,10 @@ class HopfieldGASS:
 
     @classmethod
     def from_state_dict(cls, state):
+        if state.get("variant") == "compatibility":
+            from .compatibility import CompatibilityGatedHopfieldGASS
+
+            return CompatibilityGatedHopfieldGASS.from_state_dict(state)
         bank = cls(state["capacity"], global_soft_write=state.get("global_soft_write", False))
         centers, p, q = (
             state[name] for name in ("centers", "variances", "slot_process_noise")
@@ -81,9 +85,7 @@ class HopfieldGASS:
             )
         return rows
 
-    @torch.no_grad()
-    def write(self, observations):
-        rows = self._rows(observations)
+    def _enroll(self, rows):
         start = 0
         if self.centers is None or len(self.centers) < self.capacity:
             centers = rows[:0] if self.centers is None else self.centers
@@ -103,11 +105,33 @@ class HopfieldGASS:
                 if previous == 0
                 else torch.cat((self.slot_process_noise, extra))
             )
-        rows = rows[start:]
-        if not len(rows):
-            return
+        return start
 
-        indices, distances = self._assign_or_replace(rows)
+    @torch.no_grad()
+    def write(self, observations, *, freeze_layout=False, diagnostics=False):
+        """A frozen-layout control updates the occupied slots of an already full bank."""
+        rows = self._rows(observations)
+        previous = 0 if self.centers is None else len(self.centers)
+        if freeze_layout and previous != self.capacity:
+            raise ValueError("Enroll a full bank before freezing its layout")
+        rows = rows[self._enroll(rows):]
+        enrolled = len(self.centers) - previous
+        if not len(rows):
+            return {"enrolled": enrolled, "replaced": None} if diagnostics else None
+        if freeze_layout:
+            origin = self.centers[0]
+            distances = torch.cdist(rows - origin, self.centers - origin).square()
+            # Use the same tie rule as the live bank before a replacement.
+            indices = distances.topk(min(2, self.capacity), largest=False).indices[:, 0]
+            replaced = None
+        else:
+            indices, distances, replaced = self._assign_or_replace(rows)
+        result = self._update_prototypes(rows, indices, distances, replaced, diagnostics)
+        if diagnostics:
+            result.update(enrolled=enrolled, replaced=replaced)
+            return result
+
+    def _update_prototypes(self, rows, indices, distances, replaced, diagnostics):
         if self.global_soft_write:
             center = self.centers.mean(0)
             _, beta = auto_hopfield_betas(rows.size(1), len(self.centers))
@@ -151,19 +175,26 @@ class HopfieldGASS:
             torch.lerp(self.slot_process_noise, move.square().mean(1), 0.1),
             self.slot_process_noise,
         )
+        if diagnostics:
+            if not self.global_soft_write:
+                weights = torch.zeros_like(distances).scatter_(1, indices[:, None], 1.)
+            return dict(responsibility=weights, effective=weights, novelty=rows.new_zeros(len(rows)),
+                        mass=weights.sum(0), R=noise, gain=torch.where(active, gain, 0.),
+                        movement=move.norm(dim=1), accepted=True,
+                        squared_residual=distances / rows.size(1))
 
     def _assign_or_replace(self, rows):
         origin = self.centers[0]
         offsets = self.centers - origin
         distances = torch.cdist(rows - origin, offsets).square()
         if len(self.centers) == 1:
-            return distances.argmin(1), distances
+            return distances.argmin(1), distances, None
         nearest, slots = distances.topk(2, largest=False)
         best, second = nearest.unbind(1)
         indices = slots[:, 0]
         farthest = best.argmax()
         if best[farthest] <= 0:
-            return indices, distances
+            return indices, distances, None
 
         # Price deletion against this batch plus each old center once.
         separation = (
@@ -178,12 +209,18 @@ class HopfieldGASS:
             separation[evict], (self.centers[evict] - candidate).square().sum()
         )
         batch_improvement = (best - torch.minimum(surviving, candidate_error)).sum()
+        replaced = None
         if batch_improvement > old_cost:
+            replaced = int(evict)
+            # Keep pre-write state available to an experimental write transaction.
+            self.centers = self.centers.clone()
+            self.variances = self.variances.clone()
+            self.slot_process_noise = self.slot_process_noise.clone()
             self.centers[evict] = candidate
             self.variances[evict] = self.slot_process_noise[evict] = 0
             distances[:, evict] = candidate_error
             indices = distances.argmin(1)
-        return indices, distances
+        return indices, distances, replaced
 
     def _addresses(self, rows):
         # A shared extra coordinate distinguishes collinear vectors of different lengths.

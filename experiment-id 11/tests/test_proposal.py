@@ -169,3 +169,19 @@ def test_mnist_proposal_entry_point_and_checkpoint(tmp_path, monkeypatch, readou
         assert config["global_soft_write"] is True and restored.global_soft_write
         measured = run_mnist.evaluate(model, restored, (images[35:], labels[35:]), run_mnist.parse_args(cli))
         assert measured == row["hopfield_gass"]["held_out"]
+
+
+def test_compatibility_observer_checkpoint_from_normal_training_entry_point(tmp_path, monkeypatch):
+    g = torch.Generator().manual_seed(9)
+    x = torch.rand(40, 1, 28, 28, generator=g)
+    y = torch.arange(40) % 10
+    monkeypatch.setattr(run_mnist, "load_mnist", lambda _: (x[:32], y[:32], x[32:], y[32:]))
+    output = tmp_path / "gated.json"
+    run_mnist.main(["--hopfield-write", "gated", "--task", "autoencoder", "--capacity", "4",
+                    "--epochs", "1", "--batch-size", "8", "--threads", "1", "--output", str(output)])
+    report = json.loads(output.read_text())
+    assert report["config"]["compare_hopfield_gass"]
+    row = report["tasks"]["autoencoder"]
+    state = torch.load(tmp_path / row["checkpoint"], weights_only=True)["hopfield_gass"]
+    restored = run_mnist.HopfieldGASS.from_state_dict(state)
+    assert restored.gated and restored.dispersion.shape == (4,)
