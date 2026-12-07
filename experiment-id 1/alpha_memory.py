@@ -6,14 +6,13 @@ All assignment, EMA, validation, retrieval, and commit math remains inherited.
 from __future__ import annotations
 
 from collections import Counter
-from typing import Any
 import zlib
 
 import numpy as np
 import torch
 import torch.nn.functional as F
 
-from online_memory import OnlineHopfieldBank, correctness_categories
+from online_memory import correctness_categories
 from online_memory_artifacts import EventWriter, read_events, timed
 from mnist_online_memory import checked_logits
 from hopfieldpc.diagnostics import attention_entropy
