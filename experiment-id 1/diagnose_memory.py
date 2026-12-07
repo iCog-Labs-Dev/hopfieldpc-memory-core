@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-import copy
 import hashlib
 import json
 from pathlib import Path
@@ -22,12 +21,11 @@ import torch
 import torch.nn.functional as F
 
 from mnist_online_memory import (
-    EXPERIMENT_ROOT, build_baseline_net, checked_logits, extract, make_bank,
-    make_corrupted_test_set,
+    EXPERIMENT_ROOT, build_baseline_net, checked_logits, extract, make_corrupted_test_set,
 )
 from benchmarks.mnist_baseline import environment_info, load_mnist_tensors
 from online_memory import centered_retrieve
-from online_memory_artifacts import atomic_json, diagnostic_mode, read_events, source_identity
+from online_memory_artifacts import atomic_json, read_events, source_identity
 
 VARIANT_ID = "exp001_validation_readout_and_coordinate_diagnosis"
 SELECTION_SETS = (("clean", 0.), ("gaussian", .4), ("salt_pepper", .15))

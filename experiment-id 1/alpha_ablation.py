@@ -35,7 +35,7 @@ from mnist_online_memory import (
 )
 from online_memory import centered_retrieve, correctness_categories
 from online_memory_artifacts import (
-    EventWriter, atomic_json, diagnostic_mode, restore_rng, rng_state, save_checkpoint, source_identity, timed,
+    atomic_json, diagnostic_mode, restore_rng, rng_state, save_checkpoint, source_identity, timed,
 )
 
 VARIANT_ID = "exp001_step02_all_correct_alpha_sweep"
