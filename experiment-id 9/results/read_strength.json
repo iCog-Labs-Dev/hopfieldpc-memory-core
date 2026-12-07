@@ -1,0 +1,53 @@
+{
+  "jku": {
+    "20": {
+      "correct": 5,
+      "count": 24,
+      "bottom_mse": 0.024553226483762135
+    },
+    "80": {
+      "correct": 24,
+      "count": 24,
+      "bottom_mse": 0.0017349904682156794
+    },
+    "320": {
+      "correct": 24,
+      "count": 24,
+      "bottom_mse": 1.3907551086242284e-07
+    }
+  },
+  "dynamic": {
+    "20": {
+      "correct": 1,
+      "count": 24,
+      "bottom_mse": 0.04066270329706819
+    },
+    "80": {
+      "correct": 1,
+      "count": 24,
+      "bottom_mse": 0.03877746190740907
+    },
+    "320": {
+      "correct": 3,
+      "count": 24,
+      "bottom_mse": 0.04045476343167606
+    }
+  },
+  "gass": {
+    "20": {
+      "correct": 1,
+      "count": 24,
+      "bottom_mse": 0.04275632379445279
+    },
+    "80": {
+      "correct": 1,
+      "count": 24,
+      "bottom_mse": 0.04345813791754966
+    },
+    "320": {
+      "correct": 2,
+      "count": 24,
+      "bottom_mse": 0.04321653827067685
+    }
+  }
+}
