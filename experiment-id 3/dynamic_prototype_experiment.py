@@ -39,6 +39,7 @@ from benchmarks.mnist_baseline import (
 from hopfieldpc import (
     METHODS,
     DynamicHybridOnlineBank,
+    masked_centered_retrieve as masked_centered_retrieve,
 )
 from mnist_online_memory import train_step as online_train_step
 
