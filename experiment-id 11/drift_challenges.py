@@ -140,7 +140,7 @@ def batch_probe(seed, settings):
     return dict(protocol="batch", seed=seed, measurements=results)
 
 
-def neural(seed, settings):
+def neural(seed, settings, **observer_settings):
     data = pixel_data("mnist", True)
     order = torch.randperm(len(data), generator=rng(seed))[:2048]
     x = image_rows(data.data[order]).reshape(-1, 1, 28, 28)
@@ -158,7 +158,7 @@ def neural(seed, settings):
         probe = initial + 0.15 * initial.std() * torch.randn(
             initial.shape, generator=rng(913)
         )
-        banks = observers(initial, settings, probe)
+        banks = observers(initial, settings, probe, **observer_settings)
         for obs in banks.values():
             obs.snapshot("enrollment")
         drift = []

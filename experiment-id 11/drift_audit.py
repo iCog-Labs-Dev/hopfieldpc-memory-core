@@ -69,8 +69,8 @@ def lineage_recall(bank, initial, births, survivors, cue):
 class Observer:
     """Holds analysis-only identities and snapshots outside the bank."""
 
-    def __init__(self, arm, layout, anchors, settings, probe):
-        self.bank = make_bank(arm, len(anchors), settings)
+    def __init__(self, arm, layout, anchors, settings, probe, consensus=None):
+        self.bank = make_bank(arm, len(anchors), settings, consensus=consensus)
         self.bank.write(anchors)
         if len(self.bank.centers) != len(anchors):
             raise ValueError("Controlled experiments require distinct anchors")
@@ -85,6 +85,8 @@ class Observer:
         self.hist = torch.zeros(len(HIST_EDGES) + 1, dtype=torch.int64)
         self.bounds = torch.tensor(HIST_EDGES, dtype=torch.float64)
         self.last = {}
+        self.vote_reasons = {}
+        self.support_sum = 0.0
 
     def snapshot(self, phase, target=None, data=None):
         b = self.bank
@@ -147,6 +149,11 @@ class Observer:
             self.hist += torch.bincount(
                 torch.bucketize(c.flatten(), self.bounds), minlength=len(self.hist)
             )
+        vote = d.get("consensus")
+        if vote is not None:
+            reason = vote["reason"]
+            self.vote_reasons[reason] = self.vote_reasons.get(reason, 0) + 1
+            self.support_sum += vote["fraction"]
         if sample:
             pre = before
             if slot is not None:
@@ -171,6 +178,15 @@ class Observer:
                 if c is None
                 else float(c.max(1).values.mean()),
             )
+            if vote is not None:
+                self.last["consensus"] = {
+                    k: (v.tolist() if isinstance(v, torch.Tensor) else v)
+                    for k, v in vote.items()
+                    if k != "innovations"
+                }
+                self.last["consensus"]["independent_innovation_rms"] = (
+                    vote["innovations"].square().mean(1).sqrt().tolist()
+                )
             self.snapshot(phase, target, d)
 
     def result(self, cues):
@@ -181,6 +197,7 @@ class Observer:
             bank.slot_process_noise,
             getattr(bank, "dispersion", None),
             getattr(bank, "innovation", None),
+            getattr(bank, "shared_displacement", None),
         )
         t = perf_counter()
         lineage = {
@@ -189,6 +206,14 @@ class Observer:
         }
         self.scoring += perf_counter() - t
         return dict(
+            **(
+                {
+                    "vote_reasons": self.vote_reasons,
+                    "mean_supported_fraction": self.support_sum / self.steps,
+                }
+                if self.vote_reasons
+                else {}
+            ),
             steps=self.steps,
             observations=self.n,
             survivors=self.survives.nonzero().flatten().tolist(),
@@ -206,9 +231,9 @@ class Observer:
         )
 
 
-def observers(initial, settings, probe):
+def observers(initial, settings, probe, *, arms=DRIFT_ARMS, consensus=None):
     return {
-        layout + "/" + arm: Observer(arm, layout, initial, settings, probe)
+        layout + "/" + arm: Observer(arm, layout, initial, settings, probe, consensus)
         for layout in ("live", "frozen")
-        for arm in DRIFT_ARMS
+        for arm in arms
     }

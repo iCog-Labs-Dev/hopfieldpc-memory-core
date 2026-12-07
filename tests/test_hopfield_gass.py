@@ -83,7 +83,9 @@ def test_first_pass_recovers_independent_signed_patterns(seed):
 
 
 @pytest.mark.parametrize("bank_type,settings", [(HopfieldGASS, {}), (CompatibilityGatedHopfieldGASS, {}),
-    (CompatibilityGatedHopfieldGASS, {"innovation_rate": 0.2, "uncertainty_aware": True, "q_max": 0.1})])
+    (CompatibilityGatedHopfieldGASS, {"innovation_rate": 0.2, "uncertainty_aware": True, "q_max": 0.1}),
+    (CompatibilityGatedHopfieldGASS, {"uncertainty_aware":True,"consensus":dict(mode="prediction",confidence=.8,
+        min_distinct=2,min_fraction=.5,min_power=.1,max_rho=.65)})])
 def test_same_static_update_as_official_jku_and_closed_form(bank_type, settings):
     Hopfield = pytest.importorskip("hflayers").Hopfield
     gen = torch.Generator().manual_seed(17)
@@ -91,6 +93,9 @@ def test_same_static_update_as_official_jku_and_closed_form(bank_type, settings)
     bank = bank_type(len(p), **settings)
     bank.write(p)
     if bank_type is CompatibilityGatedHopfieldGASS:
+        if bank.consensus:
+            bank.write(torch.cat((p+.2,p+.21)),freeze_layout=True)
+            assert bank.shared_displacement.any()
         bank.write(p + .05, freeze_layout=True)
         p = bank.centers
     # Out-of-bank queries include an ambiguous midpoint to exercise soft mixtures.

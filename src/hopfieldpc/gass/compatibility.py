@@ -2,10 +2,12 @@
 
 import math
 from copy import copy
+from dataclasses import asdict
 
 import torch
 
 from .associative import HopfieldGASS
+from .consensus import ConsensusSettings, estimate_shared
 
 DEFAULT_WRITE_BETA = 32.0
 DEFAULT_INITIAL_SCALE = 0.25
@@ -38,6 +40,7 @@ class CompatibilityGatedHopfieldGASS(HopfieldGASS):
         innovation_rate=None,
         q_min=0.0,
         q_max=None,
+        consensus=None,
     ):
         super().__init__(capacity, global_soft_write=True)
         if not isinstance(gated, bool) or not all(
@@ -88,6 +91,12 @@ class CompatibilityGatedHopfieldGASS(HopfieldGASS):
         self.innovation_rate = innovation_rate
         self.q_min, self.q_max = q_min, q_max
         self.innovation = None
+        self.consensus = None if consensus is None else ConsensusSettings(**consensus)
+        if self.consensus and (not uncertainty_aware or innovation_rate is not None):
+            raise ValueError(
+                "Consensus requires an uncertainty-aware gate and movement-based Q"
+            )
+        self.shared_displacement = None
 
     def state_dict(self):
         state = super().state_dict()
@@ -117,6 +126,12 @@ class CompatibilityGatedHopfieldGASS(HopfieldGASS):
         if self.innovation_rate is not None:
             state["innovation"] = (
                 None if self.innovation is None else self.innovation.detach().clone()
+            )
+        if self.consensus:
+            state["settings"]["consensus"] = asdict(self.consensus)
+            shared = self.shared_displacement
+            state["shared_displacement"] = (
+                None if shared is None else shared.detach().clone()
             )
         return state
 
@@ -159,6 +174,20 @@ class CompatibilityGatedHopfieldGASS(HopfieldGASS):
             bank.innovation = b.detach().to(bank.centers).clone()
         elif b is not None:
             raise ValueError("Unexpected directional innovation state")
+        shared = state.get("shared_displacement")
+        if bank.consensus and bank.centers is not None:
+            if (
+                shared is None
+                or shared.shape != bank.centers.shape[1:]
+                or shared.is_complex()
+                or not shared.isfinite().all()
+            ):
+                raise ValueError("Invalid shared displacement")
+            if len(bank.centers) < bank.capacity and shared.any():
+                raise ValueError("Pending forecast requires a previously full bank")
+            bank.shared_displacement = shared.detach().to(bank.centers).clone()
+        elif shared is not None:
+            raise ValueError("Unexpected shared displacement")
         return bank
 
     def _spacing(self):
@@ -182,6 +211,8 @@ class CompatibilityGatedHopfieldGASS(HopfieldGASS):
             elif previous == 1 and self.dispersion[0] > 0:
                 initial[0] = self.dispersion[0]
             self.dispersion = initial
+            if self.consensus and self.shared_displacement is None:
+                self.shared_displacement = torch.zeros_like(self.centers[0])
             if self.innovation_rate is not None:
                 fresh = torch.zeros_like(self.centers[previous:])
                 self.innovation = (
@@ -218,8 +249,14 @@ class CompatibilityGatedHopfieldGASS(HopfieldGASS):
             raise FloatingPointError("Nonfinite compatibility write")
         if trial.innovation is not None and not trial.innovation.isfinite().all():
             raise FloatingPointError("Nonfinite directional innovation")
+        if (
+            trial.shared_displacement is not None
+            and not trial.shared_displacement.isfinite().all()
+        ):
+            raise FloatingPointError("Nonfinite shared displacement")
         self.centers, self.variances, self.slot_process_noise, self.dispersion = tensors
         self.innovation = trial.innovation
+        self.shared_displacement = trial.shared_displacement
         return result
 
     def _retention(self, proposed, reference, dispersion):
@@ -265,9 +302,28 @@ class CompatibilityGatedHopfieldGASS(HopfieldGASS):
         q, keys, _ = self._addresses(rows)
         scores = q @ keys.T
         r = ((scores - scores.amax(1, keepdim=True)) * self.write_beta).softmax(1)
+        predicted = p
+        q_used = self.slot_process_noise
+        if self.consensus:
+            previous = self.shared_displacement
+            # No write forecast exists before first filling the bank. A slot
+            # replaced during this write has a younger identity than the forecast.
+            if previous.any():
+                eligible = torch.ones_like(q_used, dtype=torch.bool)
+                if replaced is not None:
+                    eligible[replaced] = False
+                if self.consensus.mode in ("variance", "both"):
+                    q_used = q_used + eligible * (
+                        self.consensus.strength * previous.square().mean()
+                    )
+                if self.consensus.mode in ("prediction", "both"):
+                    predicted = p + eligible[:, None] * previous
+                    residual = torch.cdist(
+                        rows - p[0], predicted - p[0]
+                    ).square() / rows.size(1)
         width = s.clamp_min(self.variance_floor)
         if self.uncertainty_aware:
-            width = s + self.variances + self.slot_process_noise + self.variance_floor
+            width = s + self.variances + q_used + self.variance_floor
             if not width.isfinite().all():
                 raise FloatingPointError("Nonfinite compatibility width")
         compatibility = torch.exp(-0.5 * residual / width)
@@ -282,15 +338,17 @@ class CompatibilityGatedHopfieldGASS(HopfieldGASS):
         conditional = effective / torch.where(mass > 0, mass, 1.0)
         noise = (conditional * residual).sum(0)
         origin = p[0]
-        delta = conditional.T @ (rows - origin) - (p - origin)
-        prior = self.variances + self.slot_process_noise
+        delta = conditional.T @ (rows - origin) - (predicted - origin)
+        prior = self.variances + q_used
         prior = torch.where(prior > 0, prior, noise)
         scale = torch.maximum(prior, noise)
         scale = torch.where(scale > 0, scale, 1.0)
         a, b = mass * (prior / scale), noise / scale
         denominator = torch.where(a + b > 0, a + b, 1.0)
         gain = torch.where(active, a / denominator, 0.0)
-        proposed = p + gain[:, None] * delta
+        proposed = predicted + gain[:, None] * delta
+        if predicted is not p:
+            proposed = torch.where(active[:, None], proposed, p)
         if not all(t.isfinite().all() for t in (prior, noise, proposed)):
             raise FloatingPointError("Nonfinite Kalman proposal")
         accepted, guard = True, {}
@@ -333,8 +391,29 @@ class CompatibilityGatedHopfieldGASS(HopfieldGASS):
             self.slot_process_noise = torch.where(
                 gross > 0, next_q, self.slot_process_noise
             )
+        extra = {}
+        if self.consensus:
+            # Vote against the post-enrollment, pre-prediction centers and addresses.
+            # Current observations only influence the NEXT write through this channel.
+            forecast, evidence = estimate_shared(
+                rows, p, r, s, self.consensus, self.variance_floor
+            )
+            self.shared_displacement = (
+                forecast if accepted else torch.zeros_like(forecast)
+            )
+            if diagnostics:
+                extra["consensus"] = dict(
+                    **evidence,
+                    previous=previous,
+                    forecast=self.shared_displacement,
+                    q_used=q_used.clone(),
+                )
+                # The candidate and forecast may share storage. Diagnostics belong
+                # to the caller and must not expose the next write's persistent state.
+                self.shared_displacement = self.shared_displacement.clone()
         if diagnostics:
             return dict(
+                **extra,
                 responsibility=r,
                 effective=effective,
                 compatibility=compatibility,

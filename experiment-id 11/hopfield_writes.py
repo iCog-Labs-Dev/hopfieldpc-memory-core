@@ -15,18 +15,45 @@ DRIFT_ARMS = (
     "bounded",
     "cutoff",
 )
-WRITE_CHOICES = tuple(dict.fromkeys((*ARMS, *DRIFT_ARMS)))
+CONSENSUS_ARMS = (
+    "hard",
+    "soft",
+    "gated",
+    "combined",
+    "bounded",
+    "consensus_q",
+    "consensus_predict",
+)
+WRITE_CHOICES = tuple(
+    dict.fromkeys((*ARMS, *DRIFT_ARMS, *CONSENSUS_ARMS, "consensus_both"))
+)
+# Training calibration is reproduced by consensus_study.py --stage tune.
+CONSENSUS_SETTINGS = dict(
+    confidence=0.95, min_distinct=2, min_fraction=0.625, min_power=0.15, max_rho=0.65
+)
 # Selected on the training-only grid in drift_validation.py.
 DRIFT_SETTINGS = {"rate": 0.2, "lower": 0.001, "upper": 0.1}
 
 
-def bank_for(name, k, beta, initial_scale, *, drift=None):
+def bank_for(name, k, beta, initial_scale, *, drift=None, consensus=None):
     if name not in WRITE_CHOICES:
         raise ValueError(f"Unknown Hopfield write arm {name}")
     if name in ("hard", "legacy_soft"):
         return HopfieldGASS(k, global_soft_write=name == "legacy_soft")
     settings = DRIFT_SETTINGS if drift is None else drift
     independent = name in ("innovation", "combined", "bounded")
+    modes = {
+        "consensus_q": "variance",
+        "consensus_predict": "prediction",
+        "consensus_both": "both",
+    }
+    shared = (
+        dict(
+            mode=modes[name], **(CONSENSUS_SETTINGS if consensus is None else consensus)
+        )
+        if name in modes
+        else None
+    )
     return CompatibilityGatedHopfieldGASS(
         k,
         write_beta=beta,
@@ -34,7 +61,9 @@ def bank_for(name, k, beta, initial_scale, *, drift=None):
         gated=name not in ("soft", "soft_retained"),
         cutoff=0.1 if name == "cutoff" else 0.0,
         retention=(0.01, 0.04) if name in ("retained", "soft_retained") else None,
-        uncertainty_aware=name in ("uncertain", "combined", "bounded"),
+        uncertainty_aware=name in ("uncertain", "combined", "bounded")
+        or shared is not None,
+        consensus=shared,
         innovation_rate=settings["rate"] if independent else None,
         q_min=settings["lower"] if independent else 0.0,
         q_max=settings["upper"] if name == "bounded" else None,

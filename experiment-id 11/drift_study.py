@@ -32,12 +32,12 @@ def archive(path, data):
     temp.replace(path)
 
 
-def images(protocol, name, k, seed, settings):
+def images(protocol, name, k, seed, settings, **observer_settings):
     raw = pixel_data(name, True).data
     order = torch.randperm(len(raw), generator=rng(seed))
     anchors = image_rows(raw[order[:k]])
     occluded = corrupt(anchors, "occlusion", 0.4, rng(seed + 101))[0]
-    banks = observers(anchors, settings, occluded)
+    banks = observers(anchors, settings, occluded, **observer_settings)
     initial = image_scores(
         next(iter(banks.values())).bank, anchors, seed + 100, enrolled=True
     )

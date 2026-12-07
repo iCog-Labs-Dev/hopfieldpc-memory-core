@@ -18,8 +18,15 @@ from hopfield_writes import bank_for
 from hopfieldpc.gass.compatibility import DEFAULT_INITIAL_SCALE, DEFAULT_WRITE_BETA
 
 
-def make_bank(arm, k, settings):
-    return bank_for(arm, k, DEFAULT_WRITE_BETA, DEFAULT_INITIAL_SCALE, drift=settings)
+def make_bank(arm, k, settings, *, consensus=None):
+    return bank_for(
+        arm,
+        k,
+        DEFAULT_WRITE_BETA,
+        DEFAULT_INITIAL_SCALE,
+        drift=settings,
+        consensus=consensus,
+    )
 
 
 def validation():
