@@ -1,0 +1,157 @@
+{
+  "epochs": 18,
+  "train_count": 3072,
+  "torch": "2.7.1+cu118",
+  "controls_by_seed": {
+    "42": {
+      "jku": {
+        "initial_table_max_abs_difference_to_jku": 0.0,
+        "trainable_parameters_including_head": 2841,
+        "lookup_parameter_elements_with_grad_tensor": {
+          "first_batch": 2160,
+          "max_per_batch": 2200
+        },
+        "epoch_one_validation_accuracy": 1.0,
+        "first_epoch_at_99pct_validation": 1,
+        "test": {
+          "count": 4096,
+          "correct": 4096,
+          "accuracy": 1.0,
+          "bce": 1.2722430255962536e-05
+        }
+      },
+      "jku_frozen": {
+        "initial_table_max_abs_difference_to_jku": 0.0,
+        "trainable_parameters_including_head": 641,
+        "lookup_parameter_elements_with_grad_tensor": {
+          "first_batch": 0,
+          "max_per_batch": 0
+        },
+        "epoch_one_validation_accuracy": 0.5068359375,
+        "first_epoch_at_99pct_validation": null,
+        "test": {
+          "count": 4096,
+          "correct": 2037,
+          "accuracy": 0.497314453125,
+          "bce": 0.6931649446487427
+        }
+      },
+      "plain_matrix": {
+        "initial_table_max_abs_difference_to_jku": 0.0,
+        "trainable_parameters_including_head": 1041,
+        "lookup_parameter_elements_with_grad_tensor": {
+          "first_batch": 400,
+          "max_per_batch": 400
+        },
+        "epoch_one_validation_accuracy": 1.0,
+        "first_epoch_at_99pct_validation": 1,
+        "test": {
+          "count": 4096,
+          "correct": 4096,
+          "accuracy": 1.0,
+          "bce": 0.0014807264087721705
+        }
+      }
+    },
+    "43": {
+      "jku": {
+        "initial_table_max_abs_difference_to_jku": 0.0,
+        "trainable_parameters_including_head": 2841,
+        "lookup_parameter_elements_with_grad_tensor": {
+          "first_batch": 2160,
+          "max_per_batch": 2200
+        },
+        "epoch_one_validation_accuracy": 1.0,
+        "first_epoch_at_99pct_validation": 1,
+        "test": {
+          "count": 4096,
+          "correct": 4096,
+          "accuracy": 1.0,
+          "bce": 1.2877282642875798e-05
+        }
+      },
+      "jku_frozen": {
+        "initial_table_max_abs_difference_to_jku": 0.0,
+        "trainable_parameters_including_head": 641,
+        "lookup_parameter_elements_with_grad_tensor": {
+          "first_batch": 0,
+          "max_per_batch": 0
+        },
+        "epoch_one_validation_accuracy": 0.4931640625,
+        "first_epoch_at_99pct_validation": null,
+        "test": {
+          "count": 4096,
+          "correct": 2037,
+          "accuracy": 0.497314453125,
+          "bce": 0.693183958530426
+        }
+      },
+      "plain_matrix": {
+        "initial_table_max_abs_difference_to_jku": 0.0,
+        "trainable_parameters_including_head": 1041,
+        "lookup_parameter_elements_with_grad_tensor": {
+          "first_batch": 400,
+          "max_per_batch": 400
+        },
+        "epoch_one_validation_accuracy": 1.0,
+        "first_epoch_at_99pct_validation": 1,
+        "test": {
+          "count": 4096,
+          "correct": 4096,
+          "accuracy": 1.0,
+          "bce": 0.0014769519912078977
+        }
+      }
+    },
+    "44": {
+      "jku": {
+        "initial_table_max_abs_difference_to_jku": 0.0,
+        "trainable_parameters_including_head": 2841,
+        "lookup_parameter_elements_with_grad_tensor": {
+          "first_batch": 2160,
+          "max_per_batch": 2200
+        },
+        "epoch_one_validation_accuracy": 1.0,
+        "first_epoch_at_99pct_validation": 1,
+        "test": {
+          "count": 4096,
+          "correct": 4096,
+          "accuracy": 1.0,
+          "bce": 1.3342498277779669e-05
+        }
+      },
+      "jku_frozen": {
+        "initial_table_max_abs_difference_to_jku": 0.0,
+        "trainable_parameters_including_head": 641,
+        "lookup_parameter_elements_with_grad_tensor": {
+          "first_batch": 0,
+          "max_per_batch": 0
+        },
+        "epoch_one_validation_accuracy": 0.5068359375,
+        "first_epoch_at_99pct_validation": null,
+        "test": {
+          "count": 4096,
+          "correct": 2037,
+          "accuracy": 0.497314453125,
+          "bce": 0.6931777000427246
+        }
+      },
+      "plain_matrix": {
+        "initial_table_max_abs_difference_to_jku": 0.0,
+        "trainable_parameters_including_head": 1041,
+        "lookup_parameter_elements_with_grad_tensor": {
+          "first_batch": 400,
+          "max_per_batch": 400
+        },
+        "epoch_one_validation_accuracy": 1.0,
+        "first_epoch_at_99pct_validation": 1,
+        "test": {
+          "count": 4096,
+          "correct": 4096,
+          "accuracy": 1.0,
+          "bce": 0.0014800349017605186
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1054 @@
+{
+  "seed": 42,
+  "epochs": 18,
+  "batch_size": 32,
+  "reference_tokens": 1024,
+  "train_count": 3072,
+  "sequence_length": 32,
+  "alphabet": 20,
+  "dataset_seed": 43,
+  "test_seed": 44,
+  "device": "cpu",
+  "threads": 1,
+  "torch": "2.7.1+cu118",
+  "hopfield_layers": "1.0.2",
+  "upstream_commit": "f56f929c95b77a070ae675ea4f56b6d54d36e730",
+  "systems": {
+    "jku": {
+      "trainable_parameters": 2841,
+      "initial_slots": 20,
+      "history": [
+        {
+          "epoch": 1,
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1024,
+            "accuracy": 1.0,
+            "bce": 0.006003777962177992
+          }
+        },
+        {
+          "epoch": 2,
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1024,
+            "accuracy": 1.0,
+            "bce": 0.0005262864870019257
+          }
+        },
+        {
+          "epoch": 3,
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1024,
+            "accuracy": 1.0,
+            "bce": 0.0002825904230121523
+          }
+        },
+        {
+          "epoch": 4,
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1024,
+            "accuracy": 1.0,
+            "bce": 0.00017670223314780742
+          }
+        },
+        {
+          "epoch": 5,
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1024,
+            "accuracy": 1.0,
+            "bce": 0.00012129964306950569
+          }
+        },
+        {
+          "epoch": 6,
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1024,
+            "accuracy": 1.0,
+            "bce": 8.873537444742396e-05
+          }
+        },
+        {
+          "epoch": 7,
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1024,
+            "accuracy": 1.0,
+            "bce": 6.794449291191995e-05
+          }
+        },
+        {
+          "epoch": 8,
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1024,
+            "accuracy": 1.0,
+            "bce": 5.382213566917926e-05
+          }
+        },
+        {
+          "epoch": 9,
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1024,
+            "accuracy": 1.0,
+            "bce": 4.374729542178102e-05
+          }
+        },
+        {
+          "epoch": 10,
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1024,
+            "accuracy": 1.0,
+            "bce": 3.635293978732079e-05
+          }
+        },
+        {
+          "epoch": 11,
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1024,
+            "accuracy": 1.0,
+            "bce": 3.070746606681496e-05
+          }
+        },
+        {
+          "epoch": 12,
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1024,
+            "accuracy": 1.0,
+            "bce": 2.6308285669074394e-05
+          }
+        },
+        {
+          "epoch": 13,
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1024,
+            "accuracy": 1.0,
+            "bce": 2.2783520762459375e-05
+          }
+        },
+        {
+          "epoch": 14,
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1024,
+            "accuracy": 1.0,
+            "bce": 1.9941293430747464e-05
+          }
+        },
+        {
+          "epoch": 15,
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1024,
+            "accuracy": 1.0,
+            "bce": 1.7610067516216077e-05
+          }
+        },
+        {
+          "epoch": 16,
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1024,
+            "accuracy": 1.0,
+            "bce": 1.566250648465939e-05
+          }
+        },
+        {
+          "epoch": 17,
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1024,
+            "accuracy": 1.0,
+            "bce": 1.4024220945429988e-05
+          }
+        },
+        {
+          "epoch": 18,
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1024,
+            "accuracy": 1.0,
+            "bce": 1.2609342775249388e-05
+          }
+        }
+      ],
+      "test": {
+        "count": 4096,
+        "correct": 4096,
+        "accuracy": 1.0,
+        "bce": 1.2722430255962536e-05
+      }
+    },
+    "dynamic": {
+      "trainable_parameters": 641,
+      "initial_slots": 20,
+      "history": [
+        {
+          "epoch": 1,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 786,
+            "accuracy": 0.767578125,
+            "bce": 0.6485092639923096
+          }
+        },
+        {
+          "epoch": 2,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 922,
+            "accuracy": 0.900390625,
+            "bce": 0.6080189943313599
+          }
+        },
+        {
+          "epoch": 3,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 969,
+            "accuracy": 0.9462890625,
+            "bce": 0.571028470993042
+          }
+        },
+        {
+          "epoch": 4,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 986,
+            "accuracy": 0.962890625,
+            "bce": 0.5369406342506409
+          }
+        },
+        {
+          "epoch": 5,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 995,
+            "accuracy": 0.9716796875,
+            "bce": 0.5058797597885132
+          }
+        },
+        {
+          "epoch": 6,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1000,
+            "accuracy": 0.9765625,
+            "bce": 0.47726863622665405
+          }
+        },
+        {
+          "epoch": 7,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1005,
+            "accuracy": 0.9814453125,
+            "bce": 0.4502231478691101
+          }
+        },
+        {
+          "epoch": 8,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1013,
+            "accuracy": 0.9892578125,
+            "bce": 0.42529743909835815
+          }
+        },
+        {
+          "epoch": 9,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1016,
+            "accuracy": 0.9921875,
+            "bce": 0.40198105573654175
+          }
+        },
+        {
+          "epoch": 10,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1016,
+            "accuracy": 0.9921875,
+            "bce": 0.38034340739250183
+          }
+        },
+        {
+          "epoch": 11,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1017,
+            "accuracy": 0.9931640625,
+            "bce": 0.3602815568447113
+          }
+        },
+        {
+          "epoch": 12,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1018,
+            "accuracy": 0.994140625,
+            "bce": 0.34162378311157227
+          }
+        },
+        {
+          "epoch": 13,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1018,
+            "accuracy": 0.994140625,
+            "bce": 0.3239670395851135
+          }
+        },
+        {
+          "epoch": 14,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1018,
+            "accuracy": 0.994140625,
+            "bce": 0.30738595128059387
+          }
+        },
+        {
+          "epoch": 15,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1019,
+            "accuracy": 0.9951171875,
+            "bce": 0.29182565212249756
+          }
+        },
+        {
+          "epoch": 16,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1020,
+            "accuracy": 0.99609375,
+            "bce": 0.2772716283798218
+          }
+        },
+        {
+          "epoch": 17,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1021,
+            "accuracy": 0.9970703125,
+            "bce": 0.26364004611968994
+          }
+        },
+        {
+          "epoch": 18,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1021,
+            "accuracy": 0.9970703125,
+            "bce": 0.2506633400917053
+          }
+        }
+      ],
+      "bank_config": {
+        "dim": 20,
+        "max_memories": 20,
+        "initial_memories": 20,
+        "min_active_memories": 2,
+        "warmup_epochs": 1,
+        "beta_read": null,
+        "beta_write": null,
+        "num_updates": 1,
+        "gamma_mom": 0.9,
+        "gamma_john": 1.0,
+        "initial_uncertainty": null,
+        "uncertainty_min": null,
+        "uncertainty_max": null,
+        "process_noise": 0.01,
+        "observation_noise": 0.05,
+        "tau_sim": null,
+        "lambda_sim": null,
+        "tau_coal": 0.95,
+        "coalescence_patience": 2,
+        "tau_support": null,
+        "tau_eff": null,
+        "alpha_n": null,
+        "alpha_s": null,
+        "prune_patience": 2,
+        "tau_uncert": null,
+        "n_kish_min": null,
+        "split_scale": null,
+        "lambda_disp": 2.0,
+        "lambda_sharp": 0.5,
+        "structural_base_noise": null,
+        "eps_stab": 1e-08,
+        "eps_norm": 1e-08,
+        "ablation_mode": "dynamic_adaptive",
+        "stat_chunk_size": 2048,
+        "auto_calibrate": true
+      },
+      "test": {
+        "count": 4096,
+        "correct": 4091,
+        "accuracy": 0.998779296875,
+        "bce": 0.24633371829986572
+      }
+    },
+    "gass": {
+      "trainable_parameters": 641,
+      "initial_slots": 20,
+      "history": [
+        {
+          "epoch": 1,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 786,
+            "accuracy": 0.767578125,
+            "bce": 0.647924542427063
+          }
+        },
+        {
+          "epoch": 2,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 924,
+            "accuracy": 0.90234375,
+            "bce": 0.606938898563385
+          }
+        },
+        {
+          "epoch": 3,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 970,
+            "accuracy": 0.947265625,
+            "bce": 0.569516122341156
+          }
+        },
+        {
+          "epoch": 4,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 987,
+            "accuracy": 0.9638671875,
+            "bce": 0.5350657105445862
+          }
+        },
+        {
+          "epoch": 5,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 996,
+            "accuracy": 0.97265625,
+            "bce": 0.5037099123001099
+          }
+        },
+        {
+          "epoch": 6,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1001,
+            "accuracy": 0.9775390625,
+            "bce": 0.474872350692749
+          }
+        },
+        {
+          "epoch": 7,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1005,
+            "accuracy": 0.9814453125,
+            "bce": 0.44764310121536255
+          }
+        },
+        {
+          "epoch": 8,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1013,
+            "accuracy": 0.9892578125,
+            "bce": 0.4225581884384155
+          }
+        },
+        {
+          "epoch": 9,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1016,
+            "accuracy": 0.9921875,
+            "bce": 0.3990996479988098
+          }
+        },
+        {
+          "epoch": 10,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1016,
+            "accuracy": 0.9921875,
+            "bce": 0.3773978650569916
+          }
+        },
+        {
+          "epoch": 11,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1017,
+            "accuracy": 0.9931640625,
+            "bce": 0.35722872614860535
+          }
+        },
+        {
+          "epoch": 12,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1018,
+            "accuracy": 0.994140625,
+            "bce": 0.33850473165512085
+          }
+        },
+        {
+          "epoch": 13,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1018,
+            "accuracy": 0.994140625,
+            "bce": 0.3208196759223938
+          }
+        },
+        {
+          "epoch": 14,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1019,
+            "accuracy": 0.9951171875,
+            "bce": 0.3042169511318207
+          }
+        },
+        {
+          "epoch": 15,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1019,
+            "accuracy": 0.9951171875,
+            "bce": 0.2886923551559448
+          }
+        },
+        {
+          "epoch": 16,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1020,
+            "accuracy": 0.99609375,
+            "bce": 0.2741069793701172
+          }
+        },
+        {
+          "epoch": 17,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1021,
+            "accuracy": 0.9970703125,
+            "bce": 0.2604937255382538
+          }
+        },
+        {
+          "epoch": 18,
+          "edits": {
+            "pruned": 0,
+            "coalesced": 0,
+            "spawned": 0
+          },
+          "active_slots": 20,
+          "validation": {
+            "count": 1024,
+            "correct": 1021,
+            "accuracy": 0.9970703125,
+            "bce": 0.24753175675868988
+          }
+        }
+      ],
+      "bank_config": {
+        "beta": 20.0,
+        "observation_noise": 1.0,
+        "initial_variance": 1.0,
+        "process_noise": 0.01,
+        "mixture_rate": 0.1,
+        "read_weight": 1.0,
+        "capacity_cost": 0.1,
+        "margin": 0.001,
+        "momentum": false,
+        "damping": 0.9,
+        "window_size": 1024,
+        "edit_budget": 3,
+        "patience": 2,
+        "merge_cosine": 0.95,
+        "min_child_mass": 2.0,
+        "read_beta": null,
+        "write_beta": null,
+        "value_aware": true,
+        "birth_weight": null,
+        "separation": null,
+        "guard_writes": true,
+        "guard_read_loss": false,
+        "uniform_weights": false,
+        "fixed_capacity": false,
+        "heuristic_edits": false,
+        "initial_covariance": null,
+        "process_covariance": null,
+        "dt": 1.0,
+        "support_fraction": 0.05,
+        "read_score": "cosine",
+        "write_score": "cosine",
+        "retrieval_loss": "squared",
+        "key_radius": 1.0,
+        "split_scale": 1.0,
+        "split_angles": null,
+        "warmup_epochs": 1,
+        "structural_interval": 1,
+        "logit_bound": 16.0,
+        "variance_min": 0.001,
+        "variance_max": 100.0,
+        "trust_min": 0.001,
+        "trust_max": 10.0,
+        "mixture_floor": 1e-06,
+        "descent_margin": 0.0001,
+        "line_search_steps": 20,
+        "recall_steps": 0,
+        "refinement_sweeps": 0,
+        "stream_budget": null,
+        "retrieval_margin": null
+      },
+      "test": {
+        "count": 4096,
+        "correct": 4091,
+        "accuracy": 0.998779296875,
+        "bce": 0.24323411285877228
+      }
+    },
+    "direct": {
+      "trainable_parameters": 641,
+      "initial_slots": 0,
+      "history": [
+        {
+          "epoch": 1,
+          "active_slots": 0,
+          "validation": {
+            "count": 1024,
+            "correct": 786,
+            "accuracy": 0.767578125,
+            "bce": 0.6479254364967346
+          }
+        },
+        {
+          "epoch": 2,
+          "active_slots": 0,
+          "validation": {
+            "count": 1024,
+            "correct": 924,
+            "accuracy": 0.90234375,
+            "bce": 0.6069394946098328
+          }
+        },
+        {
+          "epoch": 3,
+          "active_slots": 0,
+          "validation": {
+            "count": 1024,
+            "correct": 971,
+            "accuracy": 0.9482421875,
+            "bce": 0.569516658782959
+          }
+        },
+        {
+          "epoch": 4,
+          "active_slots": 0,
+          "validation": {
+            "count": 1024,
+            "correct": 987,
+            "accuracy": 0.9638671875,
+            "bce": 0.5350661873817444
+          }
+        },
+        {
+          "epoch": 5,
+          "active_slots": 0,
+          "validation": {
+            "count": 1024,
+            "correct": 996,
+            "accuracy": 0.97265625,
+            "bce": 0.5037103891372681
+          }
+        },
+        {
+          "epoch": 6,
+          "active_slots": 0,
+          "validation": {
+            "count": 1024,
+            "correct": 1001,
+            "accuracy": 0.9775390625,
+            "bce": 0.47487276792526245
+          }
+        },
+        {
+          "epoch": 7,
+          "active_slots": 0,
+          "validation": {
+            "count": 1024,
+            "correct": 1005,
+            "accuracy": 0.9814453125,
+            "bce": 0.44764336943626404
+          }
+        },
+        {
+          "epoch": 8,
+          "active_slots": 0,
+          "validation": {
+            "count": 1024,
+            "correct": 1013,
+            "accuracy": 0.9892578125,
+            "bce": 0.422558456659317
+          }
+        },
+        {
+          "epoch": 9,
+          "active_slots": 0,
+          "validation": {
+            "count": 1024,
+            "correct": 1016,
+            "accuracy": 0.9921875,
+            "bce": 0.39909982681274414
+          }
+        },
+        {
+          "epoch": 10,
+          "active_slots": 0,
+          "validation": {
+            "count": 1024,
+            "correct": 1016,
+            "accuracy": 0.9921875,
+            "bce": 0.3773980736732483
+          }
+        },
+        {
+          "epoch": 11,
+          "active_slots": 0,
+          "validation": {
+            "count": 1024,
+            "correct": 1017,
+            "accuracy": 0.9931640625,
+            "bce": 0.35722893476486206
+          }
+        },
+        {
+          "epoch": 12,
+          "active_slots": 0,
+          "validation": {
+            "count": 1024,
+            "correct": 1018,
+            "accuracy": 0.994140625,
+            "bce": 0.3385049104690552
+          }
+        },
+        {
+          "epoch": 13,
+          "active_slots": 0,
+          "validation": {
+            "count": 1024,
+            "correct": 1018,
+            "accuracy": 0.994140625,
+            "bce": 0.3208198547363281
+          }
+        },
+        {
+          "epoch": 14,
+          "active_slots": 0,
+          "validation": {
+            "count": 1024,
+            "correct": 1019,
+            "accuracy": 0.9951171875,
+            "bce": 0.30421707034111023
+          }
+        },
+        {
+          "epoch": 15,
+          "active_slots": 0,
+          "validation": {
+            "count": 1024,
+            "correct": 1019,
+            "accuracy": 0.9951171875,
+            "bce": 0.288692444562912
+          }
+        },
+        {
+          "epoch": 16,
+          "active_slots": 0,
+          "validation": {
+            "count": 1024,
+            "correct": 1020,
+            "accuracy": 0.99609375,
+            "bce": 0.2741071581840515
+          }
+        },
+        {
+          "epoch": 17,
+          "active_slots": 0,
+          "validation": {
+            "count": 1024,
+            "correct": 1021,
+            "accuracy": 0.9970703125,
+            "bce": 0.26049384474754333
+          }
+        },
+        {
+          "epoch": 18,
+          "active_slots": 0,
+          "validation": {
+            "count": 1024,
+            "correct": 1021,
+            "accuracy": 0.9970703125,
+            "bce": 0.24753187596797943
+          }
+        }
+      ],
+      "test": {
+        "count": 4096,
+        "correct": 4091,
+        "accuracy": 0.998779296875,
+        "bce": 0.24323417246341705
+      }
+    }
+  }
+}

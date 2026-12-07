@@ -1,0 +1,88 @@
+{
+  "training_seed": 42,
+  "label_permutation_seed": 2026,
+  "epochs": 18,
+  "train_count": 3072,
+  "labels_changed": 1512,
+  "torch": "2.7.1+cu118",
+  "systems": {
+    "jku": {
+      "identical_initial_lookup_and_head": true,
+      "task_trainable_lookup_parameters": 2200,
+      "batch_checkpoints": 1728,
+      "batch_lookup_states_different": 1728,
+      "epoch_checkpoints": 18,
+      "epoch_lookup_states_different": 18,
+      "original_lookup_changed_from_initial": true,
+      "table_max_abs_difference": 4.862193584442139,
+      "head_max_abs_difference": 0.14922165870666504,
+      "stored_patterns_max_abs_difference": 0.20566672086715698,
+      "original_test": {
+        "count": 4096,
+        "correct": 4096,
+        "accuracy": 1.0,
+        "bce": 1.2722430255962536e-05
+      },
+      "original_folded": {
+        "max_abs_logit_difference": 9.5367431640625e-06,
+        "prediction_disagreements": 0
+      },
+      "shuffled_test": {
+        "count": 4096,
+        "correct": 2139,
+        "accuracy": 0.522216796875,
+        "bce": 0.6952590942382812
+      },
+      "shuffled_folded": {
+        "max_abs_logit_difference": 2.384185791015625e-07,
+        "prediction_disagreements": 0
+      }
+    },
+    "dynamic": {
+      "identical_initial_lookup_and_head": true,
+      "task_trainable_lookup_parameters": 0,
+      "batch_checkpoints": 1728,
+      "batch_lookup_states_different": 0,
+      "epoch_checkpoints": 18,
+      "epoch_lookup_states_different": 0,
+      "original_lookup_changed_from_initial": true,
+      "table_max_abs_difference": 0.0,
+      "head_max_abs_difference": 1.334466576576233,
+      "original_test": {
+        "count": 4096,
+        "correct": 4091,
+        "accuracy": 0.998779296875,
+        "bce": 0.24633371829986572
+      },
+      "shuffled_test": {
+        "count": 4096,
+        "correct": 2182,
+        "accuracy": 0.53271484375,
+        "bce": 0.7143885493278503
+      }
+    },
+    "gass": {
+      "identical_initial_lookup_and_head": true,
+      "task_trainable_lookup_parameters": 0,
+      "batch_checkpoints": 1728,
+      "batch_lookup_states_different": 0,
+      "epoch_checkpoints": 18,
+      "epoch_lookup_states_different": 0,
+      "original_lookup_changed_from_initial": true,
+      "table_max_abs_difference": 0.0,
+      "head_max_abs_difference": 1.331675410270691,
+      "original_test": {
+        "count": 4096,
+        "correct": 4091,
+        "accuracy": 0.998779296875,
+        "bce": 0.24323411285877228
+      },
+      "shuffled_test": {
+        "count": 4096,
+        "correct": 2182,
+        "accuracy": 0.53271484375,
+        "bce": 0.7147701978683472
+      }
+    }
+  }
+}

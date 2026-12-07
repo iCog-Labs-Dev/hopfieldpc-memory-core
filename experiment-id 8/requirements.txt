@@ -1,0 +1,1 @@
+hopfield-layers @ git+https://github.com/ml-jku/hopfield-layers.git@f56f929c95b77a070ae675ea4f56b6d54d36e730

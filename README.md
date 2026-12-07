@@ -4,6 +4,8 @@ Standalone modern Hopfield memory core for the HopfieldPC project.
 
 Adaptive Hopfield experiment: [detailed results and reproduction](<experiment-id 1/RESULTS.md>).
 
+Experiment 8 compares the JKU Hopfield lookup, Dynamic and GASS on the authors' latch sequence task. [Results and reproduction](<experiment-id 8/README.md>)
+
 For the MNIST memory experiments, see [Experiment 5 · safeguarded GASS](<experiment-id 5/README.md>) and [Experiment 6 · retrieval-protected GASS and bottleneck readout](<experiment-id 6/README.md>).
 
 <p align="justify">
