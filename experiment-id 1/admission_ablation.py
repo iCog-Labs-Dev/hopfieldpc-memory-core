@@ -22,7 +22,7 @@ import numpy as np
 import torch
 
 from mnist_online_memory import (
-    EXPERIMENT_ROOT, build_baseline_net, evaluate, extract, make_bank, train_step,
+    EXPERIMENT_ROOT, build_baseline_net, evaluate, make_bank, train_step,
     validate_config,
 )
 from benchmarks.mnist_baseline import environment_info, load_mnist_tensors, make_corrupted_test_set, robust_auc
