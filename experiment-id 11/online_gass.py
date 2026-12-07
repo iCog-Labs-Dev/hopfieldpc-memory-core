@@ -1,5 +1,6 @@
 """Experiment 11's detached, tied-vector Gaussian associative memory."""
 
+import argparse
 import math
 from dataclasses import dataclass
 
@@ -23,6 +24,18 @@ PROFILES = {
 WARMUP_MODES = ("none", "delay", "cluster")
 
 
+def add_write_option(parser):
+    parser.add_argument(
+        "--global-soft-write", action=argparse.BooleanOptionalAction, default=None,
+        help="Use soft responsibilities across all active prototypes, or disable for one winner per "
+             "observation. By default Adaptive Recall GASS uses soft writes and Hopfield GASS uses hard writes.",
+    )
+
+
+def write_suffix(global_soft_write):
+    return {None: "", True: "_soft_write", False: "_hard_write"}[global_soft_write]
+
+
 def warmup_indices(count, capacity, seed):
     """Use the training reference size and seed offset of the five-memory comparison."""
     return torch.randperm(count, generator=torch.Generator().manual_seed(seed + 5))[:max(256, capacity + 1)]
@@ -38,10 +51,13 @@ class BatchRead:
 class OnlineGASS:
     def __init__(self, capacity=80, initial_variance=1.0, variance_floor=1e-6, process_variance=0.01,
                  *, process_noise=None, drift_beta=0.1, retrieval=None, retain_slots=1,
-                 shuffle_seed=None, profile="proposal"):
+                 shuffle_seed=None, profile="proposal", global_soft_write=True):
         if profile not in PROFILES:
             raise ValueError(f"Unknown training profile: {profile}")
         self.profile = profile
+        if not isinstance(global_soft_write, bool):
+            raise ValueError("global_soft_write must be a boolean")
+        self.global_soft_write = global_soft_write
         if process_noise is None:
             process_noise = PROFILES[profile]["process_noise"]
         if retrieval is None:
@@ -218,6 +234,9 @@ class OnlineGASS:
                     selected, action, selected_indices = trial, name, indices
 
         evidence = selected.weights.reshape(-1, len(clean), len(centers)).mean(dim=0)
+        if not self.global_soft_write:
+            winner = evidence.argmax(dim=1, keepdim=True)
+            evidence = torch.zeros_like(evidence).scatter_(1, winner, 1.)
         mass = evidence.sum(dim=0)
         if self.process_noise == "local" and selected_indices is not None:
             pool_Q = torch.cat((self.slot_process_noise, variances.new_full((len(extra),), self.Q)))

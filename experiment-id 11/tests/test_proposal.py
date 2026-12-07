@@ -139,7 +139,7 @@ def test_mnist_proposal_entry_point_and_checkpoint(tmp_path, monkeypatch, readou
         str(dest),
     ]
     if readout == "unmasked":
-        cli += ["--readout", readout, "--compare-hopfield-gass"]
+        cli += ["--readout", readout, "--compare-hopfield-gass", "--global-soft-write"]
     run_mnist.main(cli)
     report = json.loads(dest.read_text())
     config, row = report["config"], report["tasks"]["classification"]
@@ -166,5 +166,6 @@ def test_mnist_proposal_entry_point_and_checkpoint(tmp_path, monkeypatch, readou
     assert held_out == row["held_out"]
     if readout == "unmasked":
         restored = run_mnist.HopfieldGASS.from_state_dict(ckpt["hopfield_gass"])
+        assert config["global_soft_write"] is True and restored.global_soft_write
         measured = run_mnist.evaluate(model, restored, (images[35:], labels[35:]), run_mnist.parse_args(cli))
         assert measured == row["hopfield_gass"]["held_out"]

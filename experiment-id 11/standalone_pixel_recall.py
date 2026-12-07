@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 from gass_reader import FrozenGASS
-from online_gass import WARMUP_MODES, OnlineGASS, warmup_indices
+from online_gass import WARMUP_MODES, OnlineGASS, add_write_option, warmup_indices, write_suffix
 
 from benchmarks.mnist_baseline import load_mnist
 from hopfieldpc.gass import HopfieldGASS
@@ -92,7 +92,8 @@ def mixed_training_cues(x, generator):
 
 @torch.no_grad()
 def train_bank(train, args):
-    bank = OnlineGASS(capacity=args.capacity, profile="proposal", process_noise="local")
+    bank = OnlineGASS(capacity=args.capacity, profile="proposal", process_noise="local",
+                      global_soft_write=args.global_soft_write is not False)
     shuffle, noise = rng(args.seed + 1), rng(args.seed + 2)
     history = []
     for epoch in range(1, args.epochs + 1):
@@ -133,7 +134,7 @@ def train_bank(train, args):
 
 
 def train_associative_bank(train, args):
-    bank = HopfieldGASS(args.capacity)
+    bank = HopfieldGASS(args.capacity, global_soft_write=bool(args.global_soft_write))
     shuffle = rng(args.seed + 1)
     history = []
     for epoch in range(1, args.epochs + 1):
@@ -255,6 +256,7 @@ def render(examples, index, digit, path):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    add_write_option(parser)
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data")
     parser.add_argument("--capacity", type=int, default=80)
     parser.add_argument(
@@ -337,6 +339,8 @@ def main(argv=None):
     suffix = "" if args.warmup == "none" else f"_warmup_{args.warmup}"
     if args.memory == "hopfield":
         suffix += "_hopfield"
+    suffix += write_suffix(args.global_soft_write)
+    bank_info["global_soft_write"] = bank.global_soft_write
     path = args.output or HERE / "results" / (
         f"standalone_pixels_n{len(train)}_e{args.epochs}_k{args.capacity}_b{args.batch_size}_seed{args.seed}{suffix}.json"
     )

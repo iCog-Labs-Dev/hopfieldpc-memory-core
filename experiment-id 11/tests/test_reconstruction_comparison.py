@@ -116,6 +116,9 @@ def test_ui_worker_preview_and_results(dataset, data, tmp_path):
         )
         ui = ComparisonUI(root, args)
         assert set(ui.galleries) == set(comparison.NAMES[1:])
+        soft = dataset == "MNIST"
+        assert ui.write_mode.get() == "Bank defaults"
+        ui.write_mode.set("Global soft" if soft else "Winner only")
         ui.start()
         deadline = monotonic() + 60
         while ui.last_report is None and monotonic() < deadline:
@@ -124,6 +127,9 @@ def test_ui_worker_preview_and_results(dataset, data, tmp_path):
                 break
             sleep(0.02)
         assert ui.last_report is not None, ui.status_text.get()
+        assert ui.last_report["global_soft_write"] is soft
+        assert ui.snapshot.hopfield_gass.global_soft_write is soft
+        assert ui.snapshot.adaptive.global_soft_write is soft
         assert len(ui.scores.get_children()) == len(comparison.NAMES)
         if dataset == "MNIST":
             assert ui.variant_names[:2] == ("Direct", comparison.HOPFIELD_GASS)
@@ -140,7 +146,7 @@ def test_ui_worker_preview_and_results(dataset, data, tmp_path):
             g.stored_images and g.images and g.show_stored
             for g in ui.galleries.values()
         )
-        reopened = ComparisonUI(tk.Toplevel(root), args)
+        reopened = ComparisonUI(tk.Toplevel(root), ui.run_args)
         assert reopened.last_report == ui.last_report
         assert len(reopened.scores.get_children()) == len(comparison.NAMES)
     finally:

@@ -1,6 +1,6 @@
 # Hopfield GASS mathematics
 
-In Experiment 11, **Hopfield GASS** is the memory behind the `HopfieldGASS` class. A write stores or updates prototypes using Euclidean distances and per-slot Kalman gains. A read uses one modern Hopfield update to reconstruct a vector from those prototypes. The two operations use different weights. A write assigns each observation to one slot. A read can draw from every slot. [Memory implementation](../src/hopfieldpc/gass/associative.py) · [Shared Hopfield read](../src/hopfieldpc/functional.py)
+In Experiment 11, **Hopfield GASS** is the memory behind the `HopfieldGASS` class. Euclidean distances determine coverage and replacement. During the Kalman update, each observation can supply evidence to its nearest prototype (default) or distribute that evidence across the bank (global soft writes). A read uses one modern Hopfield update to reconstruct a vector from the stored prototypes. [Memory implementation](../src/hopfieldpc/gass/associative.py) · [Shared Hopfield operations](../src/hopfieldpc/functional.py)
 
 ## 1. What a slot stores
 
@@ -66,12 +66,20 @@ A tie keeps the old slot. An accepted swap resets that slot's $P_j,Q_j$ to zero,
 
 ## 4. How the Kalman write moves a prototype
 
-Use the assignments after the replacement decision. For slot $j$, let $I_j$ be its assigned observations and $n_j=|I_j|$. For $n_j>0$, compute
+Use the prototypes after the replacement decision. In the default hard mode, $r_{ij}$ is one for the nearest slot chosen for observation $x_i$ and zero elsewhere. With global soft writes, let $c=K^{-1}\sum_j p_j$ and $u(v)=v/\max(\lVert v\rVert_2,10^{-8})$. Experiment 11 uses the repository's centered-cosine write rule and automatic inverse temperature
 
 $$
-\bar x_j=\frac1{n_j}\sum_{i\in I_j}x_i,\qquad
+\beta_w=1.5\sqrt d+\log(\max(K,2)),\qquad
+r_{ij}=\frac{\exp(\beta_w\,u(x_i-c)^\top u(p_j-c))}
+{\sum_{\ell=1}^K\exp(\beta_w\,u(x_i-c)^\top u(p_\ell-c))}.
+$$
+
+Each observation supplies one unit of evidence, $\sum_j r_{ij}=1$. Set $n_j=\sum_i r_{ij}$. This is a count for hard writes and can be fractional, including below one, for soft writes. For $n_j>0$, compute
+
+$$
+\bar x_j=\frac1{n_j}\sum_i r_{ij}x_i,\qquad
 \delta_j=\bar x_j-p_j,\qquad
-R_j=\frac1{n_j d}\sum_{i\in I_j}\|x_i-p_j\|_2^2.
+R_j=\frac1{n_j d}\sum_i r_{ij}\|x_i-p_j\|_2^2.
 $$
 
 $\delta_j$ is the average direction and distance to move. $R_j$ measures disagreement with the **current prototype**. It can include variation within the cluster, movement of the source, and observation noise. The calculation needs no externally supplied noise level. Slots with $n_j=0$ or $R_j=0$ keep their state in this step.
@@ -108,7 +116,9 @@ $$
 
 This explains the gain. Greater prior uncertainty allows a larger move. More observations increase the pull of their mean for the same $R_j$. The update of $Q_j$ is an exponential average of **actual squared center movement**. It estimates tracking speed using only the vector stream.
 
-### Worked write with replacement
+For example, take fresh scalar centers $-1$ and $1$ and write $x=0$. The replacement rule keeps both slots. A soft write gives each slot $n_j=1/2$, $R_j=1$ and $G_j=1/3$. Both move toward the observation, ending at $-2/3$ and $2/3$. A hard write moves just the selected slot halfway toward zero.
+
+### Worked hard write with replacement
 
 Suppose $d=1$, $C=3$, the old centers are $(0,1,10)$, and the incoming batch is $(1,10,20,21)$. The worst represented observation is $21$. The slot holding $0$ has no assigned observations and costs just $1$ to delete because center $1$ is nearby.
 

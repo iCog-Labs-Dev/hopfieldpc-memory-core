@@ -6,10 +6,27 @@
 
 The standalone experiment defaults to `HopfieldGASS`. Give it a vector or a batch of numeric vectors. Each distinct observation occupies one slot until capacity. At capacity, a novel observation can replace a prototype when it reduces nearest-prototype squared error over the incoming batch and the old centers. Assigned observations then move the centers by per-slot scalar Kalman gains. The local process variance tracks squared center motion with an exponential average of weight 0.1.
 
+### Toggle global soft writes
+
+In either autoencoder UI, set **Experiment 11 write responsibility** before selecting **Start Training**. The classifier, autoencoder benchmark and standalone pixel runner accept the same choices on the command line.
+
+| UI setting | CLI option | Hopfield GASS | Adaptive Recall GASS |
+|---|---|---|---|
+| Bank defaults | Omit the flag | Nearest prototype | Global soft |
+| Global soft | `--global-soft-write` | Global soft | Global soft |
+| Winner only | `--no-global-soft-write` | Nearest prototype | Highest write evidence |
+
+Hopfield GASS applies soft writes during the Kalman update. Each observation distributes one unit of evidence over all occupied slots using centered cosine similarity. The fractional totals determine the slot means, residual variances and gains. Enrollment still stores each distinct observation exactly until capacity. To exercise the toggle, present additional observations after filling the bank. Adaptive Recall GASS uses its existing cue responsibilities. In its two-view legacy profile it averages the two views before selecting a winner. The switch controls the two Experiment 11 banks; the historical comparison arms use their original write rules. [Write equations and worked example](HOPFIELD_GASS_MATH.md)
+
+```powershell
+python "experiment-id 11/run_mnist.py" --task classification --compare-hopfield-gass --global-soft-write
+python "experiment-id 11/standalone_pixel_recall.py" --capacity 80 --train-limit 320 --epochs 1 --global-soft-write
+```
+
 ```python
 from hopfieldpc.gass import HopfieldGASS
 
-memory = HopfieldGASS(capacity=80)
+memory = HopfieldGASS(capacity=80, global_soft_write=True)
 memory.write(patterns)
 recalled = memory.read(cues)
 ```

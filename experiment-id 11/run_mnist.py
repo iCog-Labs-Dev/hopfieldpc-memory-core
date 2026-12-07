@@ -22,7 +22,9 @@ from online_gass import (
     RETRIEVAL_RULES,
     WARMUP_MODES,
     OnlineGASS,
+    add_write_option,
     warmup_indices,
+    write_suffix,
 )
 
 from benchmarks.mnist_baseline import ClassifierHead, MnistEncoder, load_mnist
@@ -313,6 +315,7 @@ def evaluate_banks(model, banks, data, args, reference="fixed", *, contrasts=Non
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    add_write_option(parser)
     parser.add_argument("--profile", choices=PROFILES, default="proposal",
                         help="Proposal trains on observed cues; legacy reproduces the original two-view objective")
     parser.add_argument("--readout", choices=("zero-fill", "unmasked", "full"),
@@ -376,6 +379,7 @@ def parse_args(argv=None):
             suffix += f"_warmup_{args.warmup}"
         if args.compare_hopfield_gass:
             suffix += "_with_hopfield_gass"
+        suffix += write_suffix(args.global_soft_write)
         args.output = HERE / "results" / f"mnist{suffix}.json"
     if min(args.epochs, args.batch_size, args.dim, args.capacity, args.threads) < 1:
         parser.error("epochs, batch size, dimension, capacity, and threads must be positive")
@@ -427,10 +431,12 @@ def main(argv=None):
                     arm = warmup if args.warmup == "compare" else name
                     banks[arm] = OnlineGASS(args.capacity, args.initial_variance, args.variance_floor,
                                             args.process_variance, process_noise=noise, drift_beta=args.drift_beta,
-                                            retrieval=rule, retain_slots=args.retain_slots, profile=args.profile)
+                                            retrieval=rule, retain_slots=args.retain_slots, profile=args.profile,
+                                            global_soft_write=args.global_soft_write is not False)
                     warmup_modes[arm] = warmup
         reference = next(iter(banks))
-        associative_bank = HopfieldGASS(args.capacity) if args.compare_hopfield_gass else None
+        associative_bank = (HopfieldGASS(args.capacity, global_soft_write=bool(args.global_soft_write))
+                            if args.compare_hopfield_gass else None)
         histories = train_banks(model, banks, (x, y), args, warmup_modes=warmup_modes, associative_bank=associative_bank)
         readers = banks
         if args.readout != "full":

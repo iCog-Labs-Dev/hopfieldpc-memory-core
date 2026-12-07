@@ -23,6 +23,26 @@ def matrix(rows):
     return torch.tensor(rows, dtype=torch.float64)
 
 
+@pytest.mark.parametrize("profile", ["proposal", "legacy"])
+def test_write_toggle_controls_kalman_and_drift_evidence_only(profile):
+    clean, cue = matrix([[-0.5], [0.25]]), matrix([[-0.1], [0.2]])
+    for soft in (True, False):
+        bank = OnlineGASS(capacity=2, profile=profile, process_noise="local", global_soft_write=soft)
+        bank.warm_start(matrix([[-1.], [1.]]), seed=2)
+        views = torch.cat((clean, cue)) if profile == "legacy" else cue
+        read, weights = bank._retrieve(views, bank.centers)
+        torch.testing.assert_close(bank.read(views), read)
+        expected = weights.reshape(-1, 2, 2).mean(0)
+        if not soft:
+            expected = torch.nn.functional.one_hot(expected.argmax(1), 2).double()
+        update = bank.observe(clean, cue)
+        torch.testing.assert_close(update["drift_weights"], expected)
+        drift = matrix([0.1, 0.8])
+        expected_q = torch.lerp(bank.slot_process_noise, expected.T @ drift / expected.sum(0), bank.drift_beta)
+        bank.update_process_noise(drift, update)
+        torch.testing.assert_close(bank.slot_process_noise, expected_q)
+
+
 def test_gaussian_equals_norm_corrected_hopfield():
     centers = matrix([[-2, 1], [0, 0.5], [4, 3]])
     cues = matrix([[0, 0], [1, -3], [2, 4]])

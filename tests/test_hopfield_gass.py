@@ -7,6 +7,63 @@ from torch.nn import functional as F
 from hopfieldpc.gass import HopfieldGASS
 
 
+def test_global_soft_write_uses_fractional_mass_and_preserves_read_rule():
+    patterns = torch.tensor([[-1.0], [1.0]], dtype=torch.float64)
+    cue = torch.zeros_like(patterns[:1])
+    soft = HopfieldGASS(2, global_soft_write=True)
+    soft.write(patterns)
+    legacy = soft.state_dict()
+    legacy.pop("global_soft_write")
+    hard = HopfieldGASS.from_state_dict(legacy)
+    assert not hard.global_soft_write
+    torch.testing.assert_close(hard.read(cue), soft.read(cue))
+    hard.write(cue)
+    soft.write(cue.requires_grad_())
+    # Each slot gets mass 1/2, R=1 and gain 1/3. Nearest-slot writing moves only one.
+    torch.testing.assert_close(soft.centers, patterns * (2 / 3))
+    torch.testing.assert_close(soft.variances, torch.full_like(soft.variances, 2 / 3))
+    torch.testing.assert_close(soft.slot_process_noise, torch.full_like(soft.variances, 1 / 90))
+    assert (hard.centers == patterns).sum() == 1
+    assert not soft.centers.requires_grad
+    restored = HopfieldGASS.from_state_dict(soft.state_dict())
+    assert restored.global_soft_write
+    for bank in (soft, restored):
+        bank.write(patterns)
+    torch.testing.assert_close(restored.centers, soft.centers)
+
+
+def test_global_soft_write_routes_against_the_bank_after_replacement():
+    bank = HopfieldGASS(3, global_soft_write=True)
+    bank.write(torch.tensor([[0.], [1.], [10.]]))
+    rows = torch.tensor([[1.], [10.], [20.], [21.]], dtype=torch.float64)
+    # The coverage rule replaces slot 0 with 21 before Kalman evidence is computed.
+    p = torch.tensor([[21.], [1.], [10.]], dtype=rows.dtype)
+    query = F.normalize(rows - p.mean(0), dim=1)
+    keys = F.normalize(p - p.mean(0), dim=1)
+    weights = ((1.5 + math.log(3)) * (query @ keys.T)).softmax(1)
+    mass = weights.sum(0)
+    residual = rows[:, None] - p
+    delta = (weights[:, :, None] * residual).sum(0) / mass[:, None]
+    noise = (weights * residual.square().mean(2)).sum(0) / mass
+    gain = mass / (1 + mass)  # First innovation for each slot seeds its prior to its noise.
+    bank.write(rows)
+    torch.testing.assert_close(bank.centers, p + gain[:, None] * delta)
+    torch.testing.assert_close(bank.variances, gain * noise / mass)
+    torch.testing.assert_close(bank.slot_process_noise, 0.1 * (gain[:, None] * delta).square().mean(1))
+
+
+def test_tiny_soft_write_mass_preserves_existing_uncertainty():
+    # With this dimension the competing responsibility is positive but subnormal
+    # in float64. R / mass would overflow for the distant slot.
+    x = torch.ones(58_000, dtype=torch.float64)
+    bank = HopfieldGASS(2, global_soft_write=True)
+    bank.write(torch.stack((-x, x)))
+    bank.variances.fill_(1.)
+    bank.write(x)
+    torch.testing.assert_close(bank.variances, torch.ones_like(bank.variances))
+    assert torch.isfinite(bank.centers).all()
+
+
 @pytest.mark.parametrize("seed", [42, 43, 44])
 def test_first_pass_recovers_independent_signed_patterns(seed):
     gen = torch.Generator().manual_seed(seed)

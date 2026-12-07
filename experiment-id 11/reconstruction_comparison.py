@@ -21,6 +21,7 @@ from run_mnist import (
     encode,
     paired,
 )
+from online_gass import add_write_option, write_suffix
 
 sys.path.append(str(ROOT / "experiment-id 5"))
 sys.path.append(str(ROOT / "experiment-id 6"))
@@ -63,6 +64,7 @@ def settings(dataset, argv=None):
     parser = argparse.ArgumentParser(
         description=f"Experiment 11 {dataset} reconstruction comparison"
     )
+    add_write_option(parser)
     parser.add_argument(
         "--benchmark",
         action="store_true",
@@ -138,8 +140,8 @@ class Comparison:
                     cfg.to_global_dynamic_config(mode), online_update_mode="batch"
                 )
             self.banks[name] = bank.to(self.device)
-        self.adaptive = OnlineGASS(capacity=args.capacity)
-        self.hopfield_gass = HopfieldGASS(args.capacity)
+        self.adaptive = OnlineGASS(capacity=args.capacity, global_soft_write=args.global_soft_write is not False)
+        self.hopfield_gass = HopfieldGASS(args.capacity, global_soft_write=bool(args.global_soft_write))
         self.reader = None
 
     def train_batch(self, x, optimizer, generator):
@@ -314,6 +316,7 @@ def run(args, *, stopped=lambda: False, progress=lambda message: None, preview=N
         return None
     report = {
         "dataset": args.dataset,
+        "global_soft_write": args.global_soft_write,
         "seed": args.seed,
         "epochs": args.epochs,
         "capacity": args.capacity,
@@ -345,7 +348,7 @@ def report_path(args):
         args.output
         or HERE
         / "results"
-        / f"{args.dataset.lower()}_six_memories{size}_seed{args.seed}.json"
+        / f"{args.dataset.lower()}_six_memories{size}_seed{args.seed}{write_suffix(args.global_soft_write)}.json"
     )
 
 

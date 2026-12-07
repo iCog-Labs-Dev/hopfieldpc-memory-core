@@ -4,25 +4,29 @@ import math
 
 import torch
 
-from ..functional import read_from_logits, unit_rows
+from ..functional import auto_hopfield_betas, masked_global_responsibilities, read_from_logits, unit_rows
 
 
 class HopfieldGASS:
     """Enroll numeric vectors with write(x), then recover a vector with read(cue).
 
     Distinct observations occupy free slots in presentation order. At capacity,
-    a minibatch can replace a redundant slot, then moves its nearest prototypes with scalar Kalman gains. Only
+    a minibatch can replace a redundant slot, then moves prototypes with scalar
+    Kalman gains using nearest-slot or global soft write responsibilities. Only
     centers, posterior variances and local process variances persist.
     """
 
-    def __init__(self, capacity=80):
+    def __init__(self, capacity=80, *, global_soft_write=False):
         if type(capacity) is not int or capacity < 1:
             raise ValueError("capacity must be a positive integer")
+        if not isinstance(global_soft_write, bool):
+            raise ValueError("global_soft_write must be a boolean")
         self.capacity = capacity
+        self.global_soft_write = global_soft_write
         self.centers = self.variances = self.slot_process_noise = None
 
     def state_dict(self):
-        state = {"capacity": self.capacity}
+        state = {"capacity": self.capacity, "global_soft_write": self.global_soft_write}
         for name in ("centers", "variances", "slot_process_noise"):
             value = getattr(self, name)
             state[name] = value.detach().clone() if value is not None else None
@@ -30,7 +34,7 @@ class HopfieldGASS:
 
     @classmethod
     def from_state_dict(cls, state):
-        bank = cls(state["capacity"])
+        bank = cls(state["capacity"], global_soft_write=state.get("global_soft_write", False))
         centers, p, q = (
             state[name] for name in ("centers", "variances", "slot_process_noise")
         )
@@ -103,27 +107,44 @@ class HopfieldGASS:
         if not len(rows):
             return
 
-        indices = self._assign_or_replace(rows)
-        residual = rows - self.centers[indices]
-        n = torch.bincount(indices, minlength=len(self.centers)).clamp_min(1)
-        delta = (
-            torch.zeros_like(self.centers).index_add_(0, indices, residual) / n[:, None]
-        )
-        noise = (
-            torch.zeros_like(self.variances).index_add_(
-                0, indices, residual.square().mean(1)
+        indices, distances = self._assign_or_replace(rows)
+        if self.global_soft_write:
+            center = self.centers.mean(0)
+            _, beta = auto_hopfield_betas(rows.size(1), len(self.centers))
+            weights, _ = masked_global_responsibilities(
+                rows, self.centers, center, torch.ones_like(self.variances, dtype=torch.bool),
+                beta_write=beta,
             )
-            / n
-        )
+            mass = weights.sum(0)
+            n = torch.where(mass > 0, mass, 1)
+            conditional = weights / n
+            delta = conditional.T @ (rows - center) - (self.centers - center)
+            noise = (conditional * distances).sum(0) / rows.size(1)
+        else:
+            residual = rows - self.centers[indices]
+            n = torch.bincount(indices, minlength=len(self.centers)).clamp_min(1)
+            delta = (
+                torch.zeros_like(self.centers).index_add_(0, indices, residual) / n[:, None]
+            )
+            noise = (
+                torch.zeros_like(self.variances).index_add_(
+                    0, indices, residual.square().mean(1)
+                ) / n
+            )
         active = noise > 0
         prior = self.variances + self.slot_process_noise
         # The first nonzero innovation supplies the variance scale for a new slot.
         prior = torch.where(prior > 0, prior, noise)
-        denominator = prior + noise / n
-        gain = prior / torch.where(active, denominator, 1)
-        move = gain[:, None] * delta
+        # For fractional mass below one, multiply both gain terms by n. Dividing
+        # noise by a tiny responsibility could overflow and erase the posterior.
+        prior_term = prior * n.clamp_max(1)
+        noise_term = noise / n.clamp_min(1)
+        denominator = torch.where(active, prior_term + noise_term, 1)
+        gain = prior_term / denominator
+        posterior = torch.where(n < 1, prior * (noise_term / denominator), gain * noise / n)
+        move = torch.where(active[:, None], gain[:, None] * delta, 0.)
         self.centers = self.centers + move
-        self.variances = torch.where(active, gain * noise / n, self.variances)
+        self.variances = torch.where(active, posterior, self.variances)
         # Squared center motion is a local tracking proxy and needs no second encoder pass.
         self.slot_process_noise = torch.where(
             active,
@@ -136,13 +157,13 @@ class HopfieldGASS:
         offsets = self.centers - origin
         distances = torch.cdist(rows - origin, offsets).square()
         if len(self.centers) == 1:
-            return distances.argmin(1)
+            return distances.argmin(1), distances
         nearest, slots = distances.topk(2, largest=False)
         best, second = nearest.unbind(1)
         indices = slots[:, 0]
         farthest = best.argmax()
         if best[farthest] <= 0:
-            return indices
+            return indices, distances
 
         # Price deletion against this batch plus each old center once.
         separation = (
@@ -162,7 +183,7 @@ class HopfieldGASS:
             self.variances[evict] = self.slot_process_noise[evict] = 0
             distances[:, evict] = candidate_error
             indices = distances.argmin(1)
-        return indices
+        return indices, distances
 
     def _addresses(self, rows):
         # A shared extra coordinate distinguishes collinear vectors of different lengths.

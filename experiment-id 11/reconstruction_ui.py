@@ -28,6 +28,7 @@ from mnist_reconstruction.ui import RealtimeAutoencoderUI
 
 class ComparisonUI(RealtimeAutoencoderUI):
     variant_names = NAMES
+    write_modes = {"Bank defaults": None, "Global soft": True, "Winner only": False}
     axis_titles = (
         "Clean image",
         "Noisy image",
@@ -57,6 +58,13 @@ class ComparisonUI(RealtimeAutoencoderUI):
         root.title(f"Experiment 11 — {args.dataset} memory comparison")
         self.class_name = ttk.Label(self.preview_controls)
         self.class_name.pack(side=tk.LEFT, padx=8)
+        notebook = self.preview_controls.master.master
+        write_controls = ttk.Frame(root, padding=(8, 0, 8, 4))
+        write_controls.pack(before=notebook, fill=tk.X)
+        ttk.Label(write_controls, text="Experiment 11 write responsibility").pack(side=tk.LEFT)
+        self.write_mode = ttk.Combobox(write_controls, state="readonly", values=tuple(self.write_modes), width=14)
+        self.write_mode.current(tuple(self.write_modes.values()).index(args.global_soft_write))
+        self.write_mode.pack(side=tk.LEFT, padx=6)
         self.bank_caption = self.bank_header.winfo_children()[0]
         self.show_stored = tk.BooleanVar(value=False)
         ttk.Checkbutton(
@@ -66,7 +74,6 @@ class ComparisonUI(RealtimeAutoencoderUI):
             command=self.update_galleries,
         ).pack(anchor=tk.W)
         self.update_galleries()
-        notebook = self.preview_controls.master.master
         metrics = ttk.Frame(notebook, padding=12)
         notebook.add(metrics, text="Held-out comparison")
         self.score_caption = ttk.Label(
@@ -97,9 +104,8 @@ class ComparisonUI(RealtimeAutoencoderUI):
         if path.is_file():
             try:
                 report = json.loads(path.read_text(encoding="utf8"))
-                if report["dataset"] == args.dataset and set(
-                    report["pixel_mse"]
-                ) == set(NAMES):
+                if (report["dataset"] == args.dataset and set(report["pixel_mse"]) == set(NAMES)
+                        and report.get("global_soft_write") == args.global_soft_write):
                     self.show_report(report)
                     notebook.select(metrics)
                     self.status_text.set(f"Saved comparison · {path.name}")
@@ -120,7 +126,8 @@ class ComparisonUI(RealtimeAutoencoderUI):
         except ValueError as exc:
             self.status_text.set(str(exc))
             return
-        options.update(epochs=epochs, learning_rate=lr, noise=kind, noise_level=level)
+        options.update(epochs=epochs, learning_rate=lr, noise=kind, noise_level=level,
+                       global_soft_write=self.write_modes[self.write_mode.get()])
         self.run_args = Namespace(**options)
         self.snapshot = self.last_report = self.display_clean = self.display_noisy = (
             None
@@ -237,10 +244,11 @@ class ComparisonUI(RealtimeAutoencoderUI):
                 "", tk.END, values=(name, *(f"{scores[v]:.5f}" for v in VIEWS), slots)
             )
         condition = report["image_corruption"]
+        mode = next(label for label, setting in self.write_modes.items() if setting == report.get("global_soft_write"))
         self.score_caption.configure(
             text=f"Mean pixel MSE on {report['test_images']:,} held-out images · "
             f"{report['epochs']} epochs · seed {report['seed']} · capacity {report['capacity']} · "
-            f"{condition['kind']} {condition['level']:g} · lower is better"
+            f"{mode} writes · {condition['kind']} {condition['level']:g} · lower is better"
         )
 
     def poll_queue(self):
