@@ -24,8 +24,15 @@ CONSENSUS_ARMS = (
     "consensus_q",
     "consensus_predict",
 )
+TEMPORAL_WINDOWS = {"feasible_q": 1, **{f"temporal_q{w}": w for w in (2, 4, 8, 16)}}
+TEMPORAL_ARMS = ("hard", "soft", "gated", "combined", "consensus_q", *TEMPORAL_WINDOWS)
 WRITE_CHOICES = tuple(
-    dict.fromkeys((*ARMS, *DRIFT_ARMS, *CONSENSUS_ARMS, "consensus_both"))
+    dict.fromkeys(
+        (*ARMS, *DRIFT_ARMS, *CONSENSUS_ARMS, "consensus_both", *TEMPORAL_WINDOWS)
+    )
+)
+TEMPORAL_SETTINGS = dict(
+    confidence=0.35, min_distinct=2, min_fraction=0.125, min_power=0.15, max_rho=0.65
 )
 # Training calibration is reproduced by consensus_study.py --stage tune.
 CONSENSUS_SETTINGS = dict(
@@ -54,6 +61,12 @@ def bank_for(name, k, beta, initial_scale, *, drift=None, consensus=None):
         if name in modes
         else None
     )
+    if name in TEMPORAL_WINDOWS:
+        shared = dict(
+            mode="variance",
+            window=TEMPORAL_WINDOWS[name],
+            **(TEMPORAL_SETTINGS if consensus is None else consensus),
+        )
     return CompatibilityGatedHopfieldGASS(
         k,
         write_beta=beta,

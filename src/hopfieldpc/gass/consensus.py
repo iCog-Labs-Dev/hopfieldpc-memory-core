@@ -15,10 +15,22 @@ class ConsensusSettings:
     min_power: float
     max_rho: float
     strength: float = 1.0
+    window: int = 0
+    compact: bool = False
 
     def __post_init__(self):
         if self.mode not in ("variance", "prediction", "both"):
             raise ValueError("Unknown consensus mode")
+        if (
+            type(self.window) is not int
+            or self.window not in (0, 1, 2, 4, 8, 16)
+            or (self.window and self.mode != "variance")
+        ):
+            raise ValueError(
+                "Temporal windows use variance mode and 1, 2, 4, 8 or 16 batches"
+            )
+        if type(self.compact) is not bool or (self.compact and not self.window):
+            raise ValueError("Compact accumulation requires a temporal window")
         if not (0 < self.confidence <= 1 and 0 < self.min_fraction <= 1):
             raise ValueError("Confidence and population fraction must be in (0,1]")
         if type(self.min_distinct) is not int or self.min_distinct < 2:
@@ -81,12 +93,25 @@ def estimate_shared(rows, centers, responsibility, dispersion, config, eps):
     counts, eligible, delta = independent_evidence(
         rows, centers, responsibility, config
     )
-    fraction = len(delta) / len(centers)
-    zero = torch.zeros_like(centers[0])
+    return decide_shared(
+        counts,
+        eligible,
+        delta,
+        dispersion,
+        config,
+        eps,
+        centers[0],
+        max(3, math.ceil(config.min_fraction * len(centers))),
+    )
+
+
+def decide_shared(counts, eligible, delta, dispersion, config, eps, template, required):
+    fraction = len(delta) / len(counts)
+    zero = torch.zeros_like(template)
     shared = zero
     disagreement = rho = relative_power = None
     candidate = zero
-    if len(delta) < 3 or fraction < config.min_fraction:
+    if len(delta) < required:
         reason = "support"
     else:
         candidate = geometric_median(delta)

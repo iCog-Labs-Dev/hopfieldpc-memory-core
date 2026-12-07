@@ -8,6 +8,7 @@ import torch
 
 from .associative import HopfieldGASS
 from .consensus import ConsensusSettings, estimate_shared
+from .temporal import WindowEvidence, accumulate
 
 DEFAULT_WRITE_BETA = 32.0
 DEFAULT_INITIAL_SCALE = 0.25
@@ -97,6 +98,7 @@ class CompatibilityGatedHopfieldGASS(HopfieldGASS):
                 "Consensus requires an uncertainty-aware gate and movement-based Q"
             )
         self.shared_displacement = None
+        self.window_evidence = None
 
     def state_dict(self):
         state = super().state_dict()
@@ -132,6 +134,12 @@ class CompatibilityGatedHopfieldGASS(HopfieldGASS):
             shared = self.shared_displacement
             state["shared_displacement"] = (
                 None if shared is None else shared.detach().clone()
+            )
+        if self.consensus and self.consensus.window:
+            state["window_evidence"] = (
+                None
+                if self.window_evidence is None
+                else self.window_evidence.state_dict()
             )
         return state
 
@@ -188,6 +196,17 @@ class CompatibilityGatedHopfieldGASS(HopfieldGASS):
             bank.shared_displacement = shared.detach().to(bank.centers).clone()
         elif shared is not None:
             raise ValueError("Unexpected shared displacement")
+        if state.get("window_evidence") is not None:
+            if (
+                not bank.consensus
+                or not bank.consensus.window
+                or bank.centers is None
+                or len(bank.centers) != bank.capacity
+            ):
+                raise ValueError("Unexpected partial temporal evidence")
+            bank.window_evidence = WindowEvidence.restore(
+                state["window_evidence"], bank.centers, bank.consensus
+            )
         return bank
 
     def _spacing(self):
@@ -257,6 +276,7 @@ class CompatibilityGatedHopfieldGASS(HopfieldGASS):
         self.centers, self.variances, self.slot_process_noise, self.dispersion = tensors
         self.innovation = trial.innovation
         self.shared_displacement = trial.shared_displacement
+        self.window_evidence = trial.window_evidence
         return result
 
     def _retention(self, proposed, reference, dispersion):
@@ -395,9 +415,27 @@ class CompatibilityGatedHopfieldGASS(HopfieldGASS):
         if self.consensus:
             # Vote against the post-enrollment, pre-prediction centers and addresses.
             # Current observations only influence the NEXT write through this channel.
-            forecast, evidence = estimate_shared(
-                rows, p, r, s, self.consensus, self.variance_floor
-            )
+            if self.consensus.window:
+                forecast, evidence, self.window_evidence = accumulate(
+                    self.window_evidence,
+                    rows,
+                    p,
+                    r,
+                    s,
+                    move,
+                    replaced,
+                    self.consensus,
+                    self.variance_floor,
+                )
+                if not accepted:
+                    self.window_evidence = None
+                    evidence["reason"] = "veto"
+                if diagnostics:
+                    evidence["counts"] = evidence["counts"].clone()
+            else:
+                forecast, evidence = estimate_shared(
+                    rows, p, r, s, self.consensus, self.variance_floor
+                )
             self.shared_displacement = (
                 forecast if accepted else torch.zeros_like(forecast)
             )

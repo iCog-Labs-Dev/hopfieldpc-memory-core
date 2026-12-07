@@ -4,6 +4,8 @@
 
 [Mathematical reference and worked examples](HOPFIELD_GASS_MATH.md)
 
+The spatiotemporal drift study compares a feasible single-batch quorum with windows of 2, 4, 8 and 16 writes. Use `--hopfield-write feasible_q` or, for example, `--hopfield-write temporal_q4`. Several windows tracked sparse synthetic translation. None qualified for a change to the hard-assignment default in the learning-encoder benchmark. [Mathematics and interpretation](TEMPORAL_CONSENSUS.md) · [Per-seed measurements and figures](results/temporal_consensus/REPORT.md)
+
 The cross-prototype consensus study tests whether several independently supported slots can forecast a shared displacement. Select `--hopfield-write consensus_q` or `--hopfield-write consensus_predict` in the existing launchers or either reconstruction UI. [Equations, limits and reproduction](CONSENSUS.md) · [Results and figures](results/consensus/REPORT.md)
 
 The adaptive drift study compares an uncertainty-aware gate and an independent, delayed innovation estimate with hard and soft writes. Use `--hopfield-write uncertain`, `innovation`, `combined` or `bounded` to select an experimental arm. Hard assignment is the default. [Mathematics and interpretation](ADAPTIVE_DRIFT.md) · [Eight-arm benchmarks](results/adaptive_drift/REPORT.md)

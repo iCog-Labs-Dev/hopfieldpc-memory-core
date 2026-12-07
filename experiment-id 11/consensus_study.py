@@ -13,6 +13,7 @@ import torch
 from compatibility_study import HERE, HIST_EDGES, identity_rate, rng, save
 from consensus_streams import CASES, calibration, stream
 from drift_study import archive, images
+from drift_audit import persistent
 from drift_challenges import neural
 from hopfield_writes import CONSENSUS_ARMS, bank_for
 from hopfieldpc.gass.consensus import geometric_median
@@ -32,25 +33,26 @@ def serial(x):
     return x.tolist() if isinstance(x, torch.Tensor) else x
 
 
-def persistent(bank):
-    return sum(
-        x.numel() * x.element_size()
-        for x in vars(bank).values()
-        if isinstance(x, torch.Tensor)
-    )
-
-
 def state_hash(bank):
     h = hashlib.sha256()
     for name, x in sorted(vars(bank).items()):
         if isinstance(x, torch.Tensor):
             h.update(name.encode())
             h.update(x.contiguous().cpu().numpy().tobytes())
+    e = getattr(bank, "window_evidence", None)
+    if e:
+        for name, v in sorted(vars(e).items()):
+            h.update(name.encode())
+            h.update(
+                v.contiguous().cpu().numpy().tobytes()
+                if isinstance(v, torch.Tensor)
+                else str(v).encode()
+            )
     return h.hexdigest()
 
 
-def trajectory(seed, case, layout, settings, arms):
-    p, steps = stream(seed, case)
+def trajectory(seed, case, layout, settings, arms, *, source=stream):
+    p, steps = source(seed, case)
     pair = torch.pdist(p)
     spacing = float(
         torch.cdist(p, p).fill_diagonal_(torch.inf).amin(1).square().median()

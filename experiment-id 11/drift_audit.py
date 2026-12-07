@@ -11,6 +11,16 @@ from hopfield_writes import DRIFT_ARMS
 from hopfieldpc.gass import HopfieldGASS
 
 
+def persistent(bank):
+    state = list(vars(bank).values())
+    evidence = getattr(bank, "window_evidence", None)
+    if evidence is not None:
+        state.extend(vars(evidence).values())
+    return sum(
+        v.numel() * v.element_size() for v in state if isinstance(v, torch.Tensor)
+    )
+
+
 def weights(bank, cue):
     q, keys, beta = bank._addresses(cue.double())
     sim = q @ keys.T
@@ -69,7 +79,9 @@ def lineage_recall(bank, initial, births, survivors, cue):
 class Observer:
     """Holds analysis-only identities and snapshots outside the bank."""
 
-    def __init__(self, arm, layout, anchors, settings, probe, consensus=None):
+    def __init__(
+        self, arm, layout, anchors, settings, probe, consensus=None, record_votes=False
+    ):
         self.bank = make_bank(arm, len(anchors), settings, consensus=consensus)
         self.bank.write(anchors)
         if len(self.bank.centers) != len(anchors):
@@ -87,6 +99,7 @@ class Observer:
         self.last = {}
         self.vote_reasons = {}
         self.support_sum = 0.0
+        self.vote_trace = [] if record_votes else None
 
     def snapshot(self, phase, target=None, data=None):
         b = self.bank
@@ -154,6 +167,20 @@ class Observer:
             reason = vote["reason"]
             self.vote_reasons[reason] = self.vote_reasons.get(reason, 0) + 1
             self.support_sum += vote["fraction"]
+            if self.vote_trace is not None:
+                row = {
+                    k: (v.tolist() if isinstance(v, torch.Tensor) else v)
+                    for k, v in vote.items()
+                    if k not in ("innovations", "counts", "q_used", "previous")
+                }
+                row.update(
+                    step=self.steps,
+                    used_q=float(vote["q_used"].mean()),
+                    base_q=float(self.bank.slot_process_noise.mean()),
+                    gain=float(d["gain"].mean()),
+                    effective_mass=float(d["mass"].sum() / len(x)),
+                )
+                self.vote_trace.append(row)
         if sample:
             pre = before
             if slot is not None:
@@ -191,14 +218,6 @@ class Observer:
 
     def result(self, cues):
         bank = self.bank
-        vectors = (
-            bank.centers,
-            bank.variances,
-            bank.slot_process_noise,
-            getattr(bank, "dispersion", None),
-            getattr(bank, "innovation", None),
-            getattr(bank, "shared_displacement", None),
-        )
         t = perf_counter()
         lineage = {
             key: lineage_recall(bank, self.anchors, self.births, self.survives, q)
@@ -206,6 +225,7 @@ class Observer:
         }
         self.scoring += perf_counter() - t
         return dict(
+            **({"vote_trace": self.vote_trace} if self.vote_trace is not None else {}),
             **(
                 {
                     "vote_reasons": self.vote_reasons,
@@ -225,15 +245,25 @@ class Observer:
             lineage=lineage,
             write_seconds=self.elapsed,
             scoring_seconds=self.scoring,
-            tensor_bytes=sum(
-                v.numel() * v.element_size() for v in vectors if v is not None
-            ),
+            tensor_bytes=persistent(bank),
         )
 
 
-def observers(initial, settings, probe, *, arms=DRIFT_ARMS, consensus=None):
+def observers(
+    initial,
+    settings,
+    probe,
+    *,
+    arms=DRIFT_ARMS,
+    consensus=None,
+    record_votes=False,
+    live_arms=None,
+):
     return {
-        layout + "/" + arm: Observer(arm, layout, initial, settings, probe, consensus)
+        layout + "/" + arm: Observer(
+            arm, layout, initial, settings, probe, consensus, record_votes
+        )
         for layout in ("live", "frozen")
         for arm in arms
+        if layout != "live" or live_arms is None or arm in live_arms
     }
