@@ -430,10 +430,13 @@ def test_end_to_end_quick_run(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -
     monkeypatch.setattr(mb, "load_mnist_tensors", synthetic_mnist)
     main(["--quick", "--reports-dir", str(tmp_path)])
 
+    output_dir = tmp_path / "kmeans"
+
     for name in ("summary.md", "results.csv", "results.json", "plots.png", "cost.png",
-                 "baseline_tuning.json"):
-        assert (tmp_path / name).exists(), name
-    summary = (tmp_path / "summary.md").read_text(encoding="utf-8")
+                "baseline_tuning.json"):
+        assert (output_dir / name).exists(), name
+
+    summary = (output_dir / "summary.md").read_text(encoding="utf-8")
     for token in ("Varied:", "Held fixed:", "Baseline", "Hopfield", "VERDICT"):
         assert token in summary
     for i in range(1, 12):
@@ -446,6 +449,6 @@ def test_end_to_end_quick_run(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -
     assert summary.index("E0 Data splits") < summary.index("E0b Baseline tuning") < summary.index(" E1  ")
     for split in ("train", "validation", "test"):
         assert f"  {split} " in summary
-    tuning = json.loads((tmp_path / "baseline_tuning.json").read_text(encoding="utf-8"))
+    tuning = json.loads((output_dir / "baseline_tuning.json").read_text(encoding="utf-8"))
     assert len(tuning["grid"]) == 4
     assert all(r["val_score"] <= tuning["best_scores"]["val_score"] for r in tuning["grid"])
