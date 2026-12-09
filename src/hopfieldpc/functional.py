@@ -71,6 +71,8 @@ def hopfield_retrieve(
     beta: float = 1.0,
     normalize: bool = False,
     log_prior: torch.Tensor | None = None,
+    key_query: torch.Tensor | None = None,
+    key_memory: torch.Tensor | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Run one-step modern Hopfield retrieval.
 
@@ -88,6 +90,12 @@ def hopfield_retrieve(
             The retrieved vector is still computed from the original memory.
         log_prior:
             Optional finite additive log weight per memory slot, shape [num_memories].
+        key_query, key_memory:
+            Optional [batch, key_dim] / [num_memories, key_dim] tensors (both or neither).
+            If given, similarities are scored between key_query and key_memory
+            instead of query and memory; the output is still weights @ memory.
+            Separates where to look (keys, e.g. the raw input) from what to read
+            (values, e.g. latent codes).
 
     Returns:
         retrieved:
@@ -105,6 +113,21 @@ def hopfield_retrieve(
 
     validate_query_memory(query=query, memory=memory)
 
+    if (key_query is None) != (key_memory is None):
+        raise ValueError("key_query and key_memory must be given together.")
+    if key_query is not None and key_memory is not None:
+        if (
+            key_query.ndim != 2
+            or key_memory.ndim != 2
+            or key_query.shape[0] != query.shape[0]
+            or key_memory.shape[0] != memory.shape[0]
+            or key_query.shape[1] != key_memory.shape[1]
+        ):
+            raise ValueError(
+                "key_query must be [batch, key_dim] and key_memory [num_memories, key_dim]; "
+                f"got {tuple(key_query.shape)} and {tuple(key_memory.shape)}."
+            )
+
     input_dtype = query.dtype
     working_dtype = (
         torch.float32
@@ -114,12 +137,15 @@ def hopfield_retrieve(
     query_work = query.to(dtype=working_dtype)
     memory_work = memory.to(dtype=working_dtype)
 
+    score_query = query_work if key_query is None else key_query.to(dtype=working_dtype)
+    score_memory = memory_work if key_memory is None else key_memory.to(dtype=working_dtype)
+
     if normalize:
         query_for_scores, memory_for_scores = _normalize_for_scores(
-            query_work, memory_work
+            score_query, score_memory
         )
     else:
-        query_for_scores, memory_for_scores = query_work, memory_work
+        query_for_scores, memory_for_scores = score_query, score_memory
 
     similarities = torch.matmul(query_for_scores, memory_for_scores.transpose(0, 1))
     # Center before beta scaling to prevent positive overflow without changing softmax.
@@ -150,6 +176,10 @@ def multi_step_retrieve(
     normalize: bool = ...,
     log_prior: torch.Tensor | None = ...,
     unit_state: bool = ...,
+    key_query: torch.Tensor | None = ...,
+    key_memory: torch.Tensor | None = ...,
+    gate_center: float | None = ...,
+    gate_scale: float = ...,
     return_states: Literal[False] = ...,
 ) -> tuple[torch.Tensor, torch.Tensor]: ...
 
@@ -164,6 +194,10 @@ def multi_step_retrieve(
     normalize: bool = ...,
     log_prior: torch.Tensor | None = ...,
     unit_state: bool = ...,
+    key_query: torch.Tensor | None = ...,
+    key_memory: torch.Tensor | None = ...,
+    gate_center: float | None = ...,
+    gate_scale: float = ...,
     return_states: Literal[True],
 ) -> tuple[torch.Tensor, torch.Tensor, list[torch.Tensor]]: ...
 
@@ -177,6 +211,10 @@ def multi_step_retrieve(
     normalize: bool = False,
     log_prior: torch.Tensor | None = None,
     unit_state: bool = False,
+    key_query: torch.Tensor | None = None,
+    key_memory: torch.Tensor | None = None,
+    gate_center: float | None = None,
+    gate_scale: float = 1.0,
     return_states: bool = False,
 ) -> (
     tuple[torch.Tensor, torch.Tensor]
@@ -200,6 +238,14 @@ def multi_step_retrieve(
             Optional fixed log weight per memory slot for all iterations.
         unit_state:
             Normalize each updated state. A zero resultant retains its previous state.
+        key_query, key_memory:
+            Optional separate scoring keys, see hopfield_retrieve.
+        gate_center, gate_scale:
+            Novelty gate. None (default) = plain retrieval. Otherwise with e = ||q0 - qT||
+            per sample: g = sigmoid((e - gate_center) / gate_scale) and
+            out = q0 + g * (qT - q0): queries already close to memory (clean) are left
+            almost untouched, queries far from memory (corrupted) are replaced.
+            Get both numbers from calibrate_novelty_gate on clean data.
         return_states:
             If True, also return the list [q0, q1, ..., qT] for debugging.
 
@@ -215,6 +261,9 @@ def multi_step_retrieve(
     if isinstance(num_updates, bool) or not isinstance(num_updates, int) or num_updates <= 0:
         raise ValueError(f"num_updates must be a positive integer, got {num_updates!r}.")
 
+    if gate_center is not None and gate_scale <= 0:
+        raise ValueError(f"gate_scale must be positive, got {gate_scale!r}.")
+
     state = query
     states: list[torch.Tensor] | None = [query] if return_states else None
     weights: torch.Tensor | None = None
@@ -226,6 +275,8 @@ def multi_step_retrieve(
             beta=beta,
             normalize=normalize,
             log_prior=log_prior,
+            key_query=key_query,
+            key_memory=key_memory,
         )
         state = (torch.where(retrieved.norm(dim=-1, keepdim=True) > 0, unit_rows(retrieved), state)
                  if unit_state else retrieved)
@@ -234,6 +285,13 @@ def multi_step_retrieve(
 
     # num_updates > 0 is validated above, so the loop ran at least once.
     assert weights is not None
+
+    if gate_center is not None:
+        residual = torch.linalg.vector_norm(state - query, dim=-1, keepdim=True)
+        gate = torch.sigmoid((residual - gate_center) / gate_scale)
+        state = query + gate * (state - query)
+        if states is not None:
+            states[-1] = state
 
     if states is not None:
         return state, weights, states
@@ -717,3 +775,329 @@ def auto_smoothing_alpha(prune_patience: int) -> float:
     return 1.0 - 1.0 / float(max(int(prune_patience), 1))
 
 
+
+def calibrate_novelty_gate(
+    query: torch.Tensor,
+    memory: torch.Tensor,
+    *,
+    beta: float = 1.0,
+    normalize: bool = False,
+    key_query: torch.Tensor | None = None,
+    key_memory: torch.Tensor | None = None,
+    strictness: float = 1.0,
+    sharpness: float = 1.0,
+) -> tuple[float, float]:
+    """Calibrate (gate_center, gate_scale) for ``multi_step_retrieve`` from CLEAN queries.
+
+    Runs one-step retrieval on clean calibration queries (e.g. training
+    embeddings) and looks at e = ||q - retrieved||:
+        median, spread = median(e), p90(e) - median(e)
+        gate_center = median + strictness * spread
+        gate_scale  = spread / sharpness
+
+    A larger ``strictness`` leaves more clean inputs untouched (and repairs a
+    little less of mildly corrupted ones); ``sharpness`` makes the switch
+    harder. No corrupted data is needed. Use the same beta / normalize / keys
+    that the gated read will use.
+    """
+
+    with torch.no_grad():
+        retrieved, _ = hopfield_retrieve(
+            query,
+            memory,
+            beta=beta,
+            normalize=normalize,
+            key_query=key_query,
+            key_memory=key_memory,
+        )
+        residual = torch.linalg.vector_norm((query - retrieved).float(), dim=-1)
+        median = residual.median()
+        spread = (torch.quantile(residual, 0.9) - median).clamp_min(1e-6)
+        return (
+            float(median + strictness * spread),
+            float(spread / sharpness),
+        )
+
+
+
+def _coverage(query: torch.Tensor, retrieved: torch.Tensor) -> torch.Tensor:
+    """Fraction of the retrieved vector's mass that the query already contains."""
+
+    num = (query * retrieved).sum(dim=-1)
+    den = (retrieved * retrieved).sum(dim=-1).clamp_min(1e-6)
+    return num / den
+
+
+def _fill_scores(query: torch.Tensor, memory: torch.Tensor, beta: float):
+    q, m = query.float(), memory.float()
+    sims = torch.nn.functional.normalize(q, dim=-1, eps=1e-8) @ torch.nn.functional.normalize(
+        m, dim=-1, eps=1e-8
+    ).T
+    weights = torch.softmax(beta * sims, dim=-1)
+    return q, weights, weights @ m
+
+
+def fill_read(
+    query: torch.Tensor,
+    memory: torch.Tensor,
+    *,
+    beta: float = 20.0,
+    tau: float = 0.5,
+    temperature: float = 0.2,
+    gate_center: float | None = None,
+    gate_scale: float = 1.0,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Preserve-and-complete read for sparse, non-negative data (e.g. MNIST pixels).
+
+    Plain retrieval replaces the whole query by a weighted sum of memories, which
+    changes clean inputs. Here the query is kept wherever it has evidence (bright
+    entries) and only low entries are filled from the retrieved vector:
+
+        fill = sigmoid((tau - q) / temperature)          # ~1 where q is dark / missing
+        out  = q + gate * fill * (retrieved - q)
+
+    Scores use UNCENTERED cosine similarity, so dark entries carry no evidence.
+    ``gate`` (optional, per sample) is sigmoid((gate_center - coverage) / gate_scale),
+    where coverage = <q, r> / <r, r> is the fraction of the retrieved vector's mass
+    already present in q. Clean inputs have high coverage -> gate ~ 0 -> output ~ q;
+    damaged inputs have low coverage -> gate ~ 1 -> missing parts are filled.
+    Get gate_center / gate_scale from ``calibrate_coverage_gate`` on clean data.
+
+    Only valid when "dark" means "missing" (non-negative, sparse data). Not for
+    natural images (CIFAR-10): there a prototype read does not beat the autoencoder.
+
+    Returns:
+        out: [batch, dim], weights: [batch, num_memories]
+    """
+
+    if query.ndim != 2 or memory.ndim != 2 or query.shape[1] != memory.shape[1]:
+        raise ValueError(
+            "query must be [batch, dim] and memory [num_memories, dim]; "
+            f"got {tuple(query.shape)} and {tuple(memory.shape)}."
+        )
+    if temperature <= 0:
+        raise ValueError(f"temperature must be positive, got {temperature!r}.")
+    if gate_center is not None and gate_scale <= 0:
+        raise ValueError(f"gate_scale must be positive, got {gate_scale!r}.")
+
+    q, weights, retrieved = _fill_scores(query, memory, beta)
+    fill = torch.sigmoid((tau - q) / temperature)
+    if gate_center is not None:
+        gate = torch.sigmoid((gate_center - _coverage(q, retrieved)) / gate_scale)
+        fill = fill * gate.unsqueeze(-1)
+    out = q + fill * (retrieved - q)
+    return out.to(query.dtype), weights
+
+
+def calibrate_coverage_gate(
+    query: torch.Tensor,
+    memory: torch.Tensor,
+    *,
+    beta: float = 20.0,
+    strictness: float = 1.0,
+    sharpness: float = 2.0,
+) -> tuple[float, float]:
+    """Calibrate (gate_center, gate_scale) for ``fill_read`` from CLEAN queries only.
+
+        median, spread = median(c), median(c) - p10(c)      (c = coverage)
+        gate_center = median - strictness * spread
+        gate_scale  = spread / sharpness
+
+    Larger ``strictness`` leaves more clean inputs untouched (and repairs slightly
+    less of mildly damaged ones). No corrupted data is needed.
+    """
+
+    with torch.no_grad():
+        q, _, retrieved = _fill_scores(query, memory, beta)
+        cov = _coverage(q, retrieved)
+        median = cov.median()
+        spread = (median - torch.quantile(cov, 0.1)).clamp_min(1e-6)
+        return float(median - strictness * spread), float(spread / sharpness)
+
+
+
+def prototype_class_mass(
+    query: torch.Tensor,
+    memory: torch.Tensor,
+    labels: torch.Tensor,
+    *,
+    num_classes: int | None = None,
+    beta: float = 50.0,
+    center: torch.Tensor | None = None,
+) -> torch.Tensor:
+    """Softmax mass each class receives from the prototypes: [batch, num_classes].
+
+    Scores are cosine similarities (optionally after subtracting ``center``, e.g. the
+    mean of the training embeddings), scaled by ``beta`` and passed through softmax;
+    the weights of prototypes that share a label are summed. Rows sum to 1.
+    """
+
+    if query.ndim != 2 or memory.ndim != 2 or query.shape[1] != memory.shape[1]:
+        raise ValueError(
+            "query must be [batch, dim] and memory [num_memories, dim]; "
+            f"got {tuple(query.shape)} and {tuple(memory.shape)}."
+        )
+    if labels.ndim != 1 or labels.shape[0] != memory.shape[0]:
+        raise ValueError(f"labels must be [num_memories]; got {tuple(labels.shape)}.")
+    labels = labels.long()
+    classes = int(labels.max()) + 1 if num_classes is None else int(num_classes)
+    if int(labels.min()) < 0 or int(labels.max()) >= classes:
+        raise ValueError(f"labels must lie in [0, {classes}).")
+
+    q, m = query.float(), memory.float()
+    if center is not None:
+        q, m = q - center.float(), m - center.float()
+    nn_f = torch.nn.functional
+    sims = nn_f.normalize(q, dim=-1, eps=1e-8) @ nn_f.normalize(m, dim=-1, eps=1e-8).T
+    weights = torch.softmax(beta * sims, dim=-1)
+    return weights @ nn_f.one_hot(labels, classes).to(weights.dtype)
+
+
+def fusion_read(
+    logits: torch.Tensor,
+    query: torch.Tensor,
+    memory: torch.Tensor,
+    labels: torch.Tensor,
+    *,
+    beta: float = 50.0,
+    lam: float = 0.25,
+    center: torch.Tensor | None = None,
+    eps: float = 1e-6,
+) -> torch.Tensor:
+    """Late-fusion read: classifier log-probs + lam * log(prototype class mass).
+
+    Unlike a read that REPLACES the embedding by a retrieved vector, the query and the
+    classifier's own prediction are never overwritten, so clean inputs cannot be
+    damaged; the memory only adds class evidence. ``lam = 0`` returns exactly
+    ``log_softmax(logits)``. argmax over the result is the fused prediction.
+
+    Args:
+        logits: [batch, num_classes] classifier output for the (possibly noisy) input.
+        query: [batch, dim] embedding the logits were computed from.
+        memory, labels: [num_memories, dim] prototypes and their [num_memories] class ids.
+        beta, lam: similarity sharpness and memory weight (tune on validation data).
+        center: optional [dim] vector subtracted before cosine scoring.
+
+    Returns:
+        [batch, num_classes] fused log-scores.
+    """
+
+    if logits.ndim != 2 or logits.shape[0] != query.shape[0]:
+        raise ValueError(
+            f"logits must be [batch, num_classes] matching query; got {tuple(logits.shape)}."
+        )
+    if lam < 0:
+        raise ValueError(f"lam must be non-negative, got {lam!r}.")
+    mass = prototype_class_mass(
+        query, memory, labels, num_classes=logits.shape[-1], beta=beta, center=center
+    )
+    return torch.log_softmax(logits.float(), dim=-1) + lam * torch.log(mass + eps)
+
+
+@torch.no_grad()
+def robust_ridge_read(
+    query: torch.Tensor,
+    memory: torch.Tensor,
+    *,
+    k: int = 48,
+    ridge: float = 0.03,
+    scale_above: float = 0.5,
+    scale_below: float = 0.3,
+    num_passes: int = 3,
+    clip: tuple[float, float] | None = (0.0, 1.0),
+    batch_size: int = 256,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Robust local-regression read: explain the query by a few stored vectors, ignore entries that disagree.
+
+    Plain retrieval returns a convex blend of memories, which blurs clean inputs. Here the query is fitted
+    in the affine span of its ``k`` nearest memories (ridge regression), so a query that lies near the span
+    is reproduced almost exactly instead of being averaged:
+
+        pass 0:  fit q to its k nearest memories (centered cosine similarity)
+        pass t:  trust_i = 1 / (1 + ((q_i - fit_i) / scale)^2)      # Cauchy weights, entries that disagree count less
+                 re-select the neighbours using the current fit, refit q with the weighted ridge
+
+    ``scale_above`` applies where the query is above the fit (isolated bright outliers, speckle) and
+    ``scale_below`` where it is below the fit (erased or missing entries), so the two kinds of
+    disagreement can be tolerated differently. Defaults come from tuning on MNIST pixels in [0, 1]
+    (benchmarks/read_lab_x1.py); rescale them for data with a different range.
+
+    This is an inference read: it runs without gradient tracking and returns a fitted vector, not a
+    softmax mixture. It does not hold clean inputs fixed by itself; combine it with a novelty gate if the
+    output must equal the query on clean data. The batch is processed in chunks of ``batch_size``
+    because the fit gathers ``[batch, k, dim]`` memory rows.
+
+    Args:
+        query: [batch, dim]
+        memory: [num_memories, dim]
+        k: number of neighbours used for each fit (capped at ``num_memories``)
+        ridge: ridge strength relative to the mean diagonal of the weighted Gram matrix (must be > 0)
+        scale_above, scale_below: Cauchy scales for entries above / below the fit (must be > 0)
+        num_passes: number of trust-weighted refits (0 gives the plain local ridge fit)
+        clip: (low, high) clamp applied to every fit, or None for no clamp
+        batch_size: rows of ``query`` processed at once
+
+    Returns:
+        out: [batch, dim], neighbours: [batch, k] indices of the memories used by the final fit
+    """
+
+    if query.ndim != 2 or memory.ndim != 2 or query.shape[1] != memory.shape[1]:
+        raise ValueError(
+            "query must be [batch, dim] and memory [num_memories, dim]; "
+            f"got {tuple(query.shape)} and {tuple(memory.shape)}."
+        )
+    if ridge <= 0:
+        raise ValueError(f"ridge must be positive, got {ridge!r}.")
+    if scale_above <= 0 or scale_below <= 0:
+        raise ValueError(f"scale_above and scale_below must be positive, got {scale_above!r}, {scale_below!r}.")
+    if num_passes < 0:
+        raise ValueError(f"num_passes must be non-negative, got {num_passes!r}.")
+    if batch_size < 1:
+        raise ValueError(f"batch_size must be at least 1, got {batch_size!r}.")
+    k = min(k, memory.shape[0])
+    if k < 2:
+        raise ValueError(f"need k >= 2 and at least 2 memories, got k={k} and {memory.shape[0]} memories.")
+
+    if query.shape[0] == 0:
+        return query.clone(), torch.zeros(0, k, dtype=torch.long, device=query.device)
+
+    work = torch.float64 if query.dtype == torch.float64 else torch.float32
+    mem = memory.to(work)
+    queries = query.to(work)
+    centre_of_memory = mem.mean(0)
+    unit = torch.nn.functional.normalize(mem - centre_of_memory, dim=-1)
+    eye = torch.eye(k, dtype=work, device=mem.device)
+
+    def neighbours(x: torch.Tensor) -> torch.Tensor:
+        sims = torch.nn.functional.normalize(x - centre_of_memory, dim=-1) @ unit.T
+        return sims.topk(k, dim=-1).indices
+
+    def fit(q: torch.Tensor, idx: torch.Tensor, weights: torch.Tensor | None) -> torch.Tensor:
+        rows = mem[idx]                                   # [b, k, d]
+        centre = rows.mean(1)                             # [b, d]
+        basis = rows - centre.unsqueeze(1)
+        target = q - centre
+        weighted = basis if weights is None else basis * weights.unsqueeze(1)
+        gram = weighted @ basis.transpose(1, 2)           # [b, k, k]
+        rhs = (weighted * target.unsqueeze(1)).sum(-1)    # [b, k]
+        diag = gram.diagonal(dim1=1, dim2=2).mean(-1, keepdim=True).clamp_min(1e-6)
+        gram = gram + (ridge * diag).unsqueeze(-1) * eye
+        coef = torch.linalg.solve(gram, rhs.unsqueeze(-1)).squeeze(-1)
+        out = centre + (coef.unsqueeze(-1) * basis).sum(1)
+        return out if clip is None else out.clamp(clip[0], clip[1])
+
+    def trust(diff: torch.Tensor) -> torch.Tensor:
+        scale = scale_below + (scale_above - scale_below) * (diff > 0).to(diff.dtype)
+        return 1.0 / (1.0 + (diff / scale) ** 2)
+
+    outs, used = [], []
+    for start in range(0, queries.shape[0], batch_size):
+        q = queries[start:start + batch_size]
+        idx = neighbours(q)
+        out = fit(q, idx, None)
+        for _ in range(num_passes):
+            idx = neighbours(out)
+            out = fit(q, idx, trust(q - out))
+        outs.append(out)
+        used.append(idx)
+    return torch.cat(outs).to(query.dtype), torch.cat(used)

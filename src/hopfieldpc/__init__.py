@@ -105,7 +105,19 @@ from .updates import (
     kalman_momentum_step,
 )
 
+from .functional import calibrate_novelty_gate
+
+from .functional import calibrate_coverage_gate, fill_read, robust_ridge_read
+
+from .functional import fusion_read, prototype_class_mass
+
 __all__ = [
+    "fusion_read",
+    "prototype_class_mass",
+    "calibrate_coverage_gate",
+    "fill_read",
+    "robust_ridge_read",
+    "calibrate_novelty_gate",
     "BankSnapshot",
     "BasePrototypeUpdater",
     "CachedOccupancyBank",
