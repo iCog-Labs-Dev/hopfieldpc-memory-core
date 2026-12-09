@@ -1,0 +1,1530 @@
+{
+  "config": {
+    "ablations": [
+      "fixed_capacity",
+      "dynamic_adaptive"
+    ],
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "device": "auto",
+    "data_dir": "data",
+    "epochs": 3,
+    "batch_size": 128,
+    "eval_batch_size": 256,
+    "learning_rate": 0.001,
+    "val_size": 500,
+    "train_subset": 2000,
+    "test_subset": 1000,
+    "num_threads": 4,
+    "output_path": "experiment-id 4/results/kmnist_global_dynamic_quick.json",
+    "memory": {
+      "dim": 64,
+      "max_memories": 80,
+      "initial_memories": 10,
+      "min_active_memories": 2,
+      "warmup_epochs": 1,
+      "beta_read": null,
+      "beta_write": null,
+      "num_updates": 1,
+      "gamma_mom": 0.9,
+      "gamma_john": 1.0,
+      "initial_uncertainty": null,
+      "uncertainty_min": null,
+      "uncertainty_max": null,
+      "process_noise": 0.01,
+      "observation_noise": 0.05,
+      "tau_sim": null,
+      "lambda_sim": null,
+      "tau_coal": 0.95,
+      "coalescence_patience": 2,
+      "tau_support": null,
+      "tau_eff": null,
+      "alpha_n": null,
+      "alpha_s": null,
+      "prune_patience": 2,
+      "tau_uncert": null,
+      "n_kish_min": null,
+      "split_scale": null,
+      "lambda_disp": 2.0,
+      "lambda_sharp": 0.5,
+      "structural_base_noise": null,
+      "eps_stab": 1e-08,
+      "eps_norm": 1e-08,
+      "online_update_mode": "batch",
+      "stat_chunk_size": 2048,
+      "auto_calibrate": true
+    },
+    "corruptions": {
+      "gaussian": [
+        0.0,
+        0.5,
+        1.0
+      ],
+      "salt_pepper": [
+        0.0,
+        0.2
+      ],
+      "occlusion": [
+        0,
+        7
+      ]
+    }
+  },
+  "seeds": [
+    {
+      "seed": 0,
+      "ablations": {
+        "fixed_capacity": {
+          "train_accuracy": 0.6715,
+          "validation_accuracy": 0.662,
+          "test_accuracy": 0.483,
+          "direct_train_accuracy": 0.8255,
+          "direct_validation_accuracy": 0.814,
+          "direct_test_accuracy": 0.64,
+          "retrieval_delta_test": -0.15700000000000003,
+          "test_entropy": 0.9147535247802734,
+          "test_top1_mass": 0.6379484558105468,
+          "final_active_prototypes": 10,
+          "buffer_utilization": 0.125,
+          "total_pruned": 0,
+          "total_pruned_low_mass": 0,
+          "total_pruned_diffuse": 0,
+          "total_coalesced": 0,
+          "total_spawned": 0,
+          "total_turnover": 0,
+          "average_prototype_lifetime": 2.0,
+          "spawned_subsequently_removed_fraction": 0.0,
+          "epochs": [
+            {
+              "epoch": 1,
+              "direct_train_accuracy": 0.417,
+              "direct_val_accuracy": 0.708,
+              "memory_val_accuracy": 0.524,
+              "retrieval_delta_val": -0.18399999999999994,
+              "mean_online_sim_loss": 0.0,
+              "mean_online_gain": 0.0,
+              "active_total": 10,
+              "buffer_utilization": 0.125,
+              "pruned": 0,
+              "pruned_low_mass": 0,
+              "pruned_diffuse": 0,
+              "coalesced": 0,
+              "coalesce_candidates": 0,
+              "spawned": 0,
+              "mean_uncertainty": 2.509835958480835,
+              "mean_dispersion": 0.0,
+              "gram_after": {
+                "mean_off_diag": 0.0,
+                "max_off_diag": 0.0
+              },
+              "mean_kish_ess": 0.0,
+              "mean_sharpness": 0.0
+            },
+            {
+              "epoch": 2,
+              "direct_train_accuracy": 0.704,
+              "direct_val_accuracy": 0.744,
+              "memory_val_accuracy": 0.576,
+              "retrieval_delta_val": -0.16800000000000004,
+              "mean_online_sim_loss": 0.007210519688669592,
+              "mean_online_gain": 0.27272444777190685,
+              "active_total": 10,
+              "observation_noise": 0.29600001000000004,
+              "buffer_utilization": 0.125,
+              "pruned": 0,
+              "pruned_low_mass": 0,
+              "pruned_diffuse": 0,
+              "coalesced": 0,
+              "coalesce_candidates": 0,
+              "spawned": 0,
+              "spawn_events": [],
+              "mean_uncertainty": 0.09266601502895355,
+              "mean_dispersion": 0.1508874148130417,
+              "resolved_thresholds": {
+                "beta_read": 10.302585092994047,
+                "beta_write": 14.302585092994047,
+                "initial_uncertainty": 2.509835720062256,
+                "uncertainty_min": 0.0002509835720062256,
+                "uncertainty_max": 25.09835720062256,
+                "alpha_n": 0.5,
+                "alpha_s": 0.5,
+                "tau_sim": 0.85,
+                "tau_support": 10.0,
+                "tau_eff": 2.0,
+                "n_kish_min": 16.0,
+                "tau_uncert": 0.13605207565195293,
+                "riccati_p_inf": 0.09965024556226279
+              },
+              "gram_before": {
+                "mean_off_diag": -0.002879292471334338,
+                "max_off_diag": 0.9170953631401062,
+                "active_count": 10
+              },
+              "gram_after": {
+                "mean_off_diag": -0.002879292471334338,
+                "max_off_diag": 0.9170953631401062,
+                "active_count": 10
+              },
+              "mean_kish_ess": 292.4931335449219,
+              "mean_sharpness": 0.7056822180747986
+            },
+            {
+              "epoch": 3,
+              "direct_train_accuracy": 0.7945,
+              "direct_val_accuracy": 0.814,
+              "memory_val_accuracy": 0.662,
+              "retrieval_delta_val": -0.1519999999999999,
+              "mean_online_sim_loss": 0.0037148680130485445,
+              "mean_online_gain": 0.22314831614494324,
+              "active_total": 10,
+              "observation_noise": 0.20550001,
+              "buffer_utilization": 0.125,
+              "pruned": 0,
+              "pruned_low_mass": 0,
+              "pruned_diffuse": 0,
+              "coalesced": 0,
+              "coalesce_candidates": 0,
+              "spawned": 0,
+              "spawn_events": [],
+              "mean_uncertainty": 0.07611631602048874,
+              "mean_dispersion": 0.11492744833230972,
+              "resolved_thresholds": {
+                "beta_read": 10.302585092994047,
+                "beta_write": 14.302585092994047,
+                "initial_uncertainty": 2.509835720062256,
+                "uncertainty_min": 0.0002509835720062256,
+                "uncertainty_max": 25.09835720062256,
+                "alpha_n": 0.5,
+                "alpha_s": 0.5,
+                "tau_sim": 0.85,
+                "tau_support": 10.0,
+                "tau_eff": 2.0,
+                "n_kish_min": 16.0,
+                "tau_uncert": 0.12378059601742376,
+                "riccati_p_inf": 0.08545455932940438
+              },
+              "gram_before": {
+                "mean_off_diag": 0.24380965530872345,
+                "max_off_diag": 0.8961582779884338,
+                "active_count": 10
+              },
+              "gram_after": {
+                "mean_off_diag": 0.24380965530872345,
+                "max_off_diag": 0.8961582779884338,
+                "active_count": 10
+              },
+              "mean_kish_ess": 296.4866638183594,
+              "mean_sharpness": 0.7118043899536133
+            }
+          ],
+          "test": {
+            "gaussian": {
+              "0.0": 0.483,
+              "0.5": 0.282,
+              "1.0": 0.156
+            },
+            "salt_pepper": {
+              "0.0": 0.483,
+              "0.2": 0.356
+            },
+            "occlusion": {
+              "0": 0.483,
+              "7": 0.462
+            }
+          },
+          "direct_test_corruptions": {
+            "gaussian": {
+              "0.0": 0.64,
+              "0.5": 0.329,
+              "1.0": 0.216
+            },
+            "salt_pepper": {
+              "0.0": 0.64,
+              "0.2": 0.414
+            },
+            "occlusion": {
+              "0": 0.64,
+              "7": 0.627
+            }
+          }
+        },
+        "dynamic_adaptive": {
+          "train_accuracy": 0.701,
+          "validation_accuracy": 0.702,
+          "test_accuracy": 0.51,
+          "direct_train_accuracy": 0.8255,
+          "direct_validation_accuracy": 0.814,
+          "direct_test_accuracy": 0.64,
+          "retrieval_delta_test": -0.13,
+          "test_entropy": 1.3808538513183595,
+          "test_top1_mass": 0.4855490570068359,
+          "final_active_prototypes": 20,
+          "buffer_utilization": 0.25,
+          "total_pruned": 0,
+          "total_pruned_low_mass": 0,
+          "total_pruned_diffuse": 0,
+          "total_coalesced": 0,
+          "total_spawned": 10,
+          "total_turnover": 10,
+          "average_prototype_lifetime": 1.0,
+          "spawned_subsequently_removed_fraction": 0.0,
+          "epochs": [
+            {
+              "epoch": 1,
+              "direct_train_accuracy": 0.417,
+              "direct_val_accuracy": 0.708,
+              "memory_val_accuracy": 0.524,
+              "retrieval_delta_val": -0.18399999999999994,
+              "mean_online_sim_loss": 0.0,
+              "mean_online_gain": 0.0,
+              "active_total": 10,
+              "buffer_utilization": 0.125,
+              "pruned": 0,
+              "pruned_low_mass": 0,
+              "pruned_diffuse": 0,
+              "coalesced": 0,
+              "coalesce_candidates": 0,
+              "spawned": 0,
+              "mean_uncertainty": 2.509835958480835,
+              "mean_dispersion": 0.0,
+              "gram_after": {
+                "mean_off_diag": 0.0,
+                "max_off_diag": 0.0
+              },
+              "mean_kish_ess": 0.0,
+              "mean_sharpness": 0.0
+            },
+            {
+              "epoch": 2,
+              "direct_train_accuracy": 0.704,
+              "direct_val_accuracy": 0.744,
+              "memory_val_accuracy": 0.58,
+              "retrieval_delta_val": -0.16400000000000003,
+              "mean_online_sim_loss": 0.007210519688669592,
+              "mean_online_gain": 0.27272444777190685,
+              "active_total": 20,
+              "observation_noise": 0.29600001000000004,
+              "buffer_utilization": 0.25,
+              "pruned": 0,
+              "pruned_low_mass": 0,
+              "pruned_diffuse": 0,
+              "coalesced": 0,
+              "coalesce_candidates": 0,
+              "spawned": 10,
+              "spawn_events": [
+                {
+                  "epoch": 2,
+                  "parent_slot": 4,
+                  "child_slot": 10,
+                  "uncertainty": 0.22959735989570618,
+                  "child_uncertainty": 0.09965024888515472,
+                  "lambda1": 23.113018035888672,
+                  "lambda2": 16.574506759643555,
+                  "anisotropy": 0.31485933815862416,
+                  "kish_ess": 287.4425964355469,
+                  "split_scale": 0.6781744694635776,
+                  "displacement_norm": 3.260392189025879
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 6,
+                  "child_slot": 11,
+                  "uncertainty": 0.213841512799263,
+                  "child_uncertainty": 0.09965024888515472,
+                  "lambda1": 54.60474395751953,
+                  "lambda2": 22.239999771118164,
+                  "anisotropy": 0.4829156958258227,
+                  "kish_ess": 178.6074981689453,
+                  "split_scale": 0.5870323957512631,
+                  "displacement_norm": 4.337876796722412
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 7,
+                  "child_slot": 12,
+                  "uncertainty": 0.19797569513320923,
+                  "child_uncertainty": 0.09965024888515472,
+                  "lambda1": 15.037796974182129,
+                  "lambda2": 12.24168872833252,
+                  "anisotropy": 0.2409793402836078,
+                  "kish_ess": 397.69873046875,
+                  "split_scale": 0.7169064794395477,
+                  "displacement_norm": 2.780061960220337
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 1,
+                  "child_slot": 13,
+                  "uncertainty": 0.19631321728229523,
+                  "child_uncertainty": 0.09965024888515472,
+                  "lambda1": 28.909536361694336,
+                  "lambda2": 16.77379035949707,
+                  "anisotropy": 0.34146910451980866,
+                  "kish_ess": 280.7690734863281,
+                  "split_scale": 0.8148666346284783,
+                  "displacement_norm": 4.38134241104126
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 9,
+                  "child_slot": 14,
+                  "uncertainty": 0.19460654258728027,
+                  "child_uncertainty": 0.09965024888515472,
+                  "lambda1": 19.81490135192871,
+                  "lambda2": 13.820362091064453,
+                  "anisotropy": 0.32942942356586424,
+                  "kish_ess": 167.20339965820312,
+                  "split_scale": 0.6181472012127806,
+                  "displacement_norm": 2.751615524291992
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 3,
+                  "child_slot": 15,
+                  "uncertainty": 0.18329954147338867,
+                  "child_uncertainty": 0.09965024888515472,
+                  "lambda1": 11.332907676696777,
+                  "lambda2": 9.311476707458496,
+                  "anisotropy": 0.28836462315450606,
+                  "kish_ess": 205.74664306640625,
+                  "split_scale": 0.7593667994801837,
+                  "displacement_norm": 2.5563607215881348
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 0,
+                  "child_slot": 16,
+                  "uncertainty": 0.1730337291955948,
+                  "child_uncertainty": 0.09965024888515472,
+                  "lambda1": 13.32469367980957,
+                  "lambda2": 9.812496185302734,
+                  "anisotropy": 0.28496086929039227,
+                  "kish_ess": 536.3143920898438,
+                  "split_scale": 0.7397641257123134,
+                  "displacement_norm": 2.7003610134124756
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 5,
+                  "child_slot": 17,
+                  "uncertainty": 0.1716388463973999,
+                  "child_uncertainty": 0.09965024888515472,
+                  "lambda1": 19.10457992553711,
+                  "lambda2": 14.181382179260254,
+                  "anisotropy": 0.32346819525445175,
+                  "kish_ess": 165.39376831054688,
+                  "split_scale": 0.9390312866082208,
+                  "displacement_norm": 4.104391574859619
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 8,
+                  "child_slot": 18,
+                  "uncertainty": 0.1663486510515213,
+                  "child_uncertainty": 0.09965024888515472,
+                  "lambda1": 32.655086517333984,
+                  "lambda2": 19.513225555419922,
+                  "anisotropy": 0.35277188309907326,
+                  "kish_ess": 304.8862609863281,
+                  "split_scale": 0.7308232569307862,
+                  "displacement_norm": 4.176263809204102
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 2,
+                  "child_slot": 19,
+                  "uncertainty": 0.137714684009552,
+                  "child_uncertainty": 0.09965024888515472,
+                  "lambda1": 11.485361099243164,
+                  "lambda2": 10.219138145446777,
+                  "anisotropy": 0.2681470146337358,
+                  "kish_ess": 400.8691711425781,
+                  "split_scale": 0.7811676558894468,
+                  "displacement_norm": 2.6473820209503174
+                }
+              ],
+              "mean_uncertainty": 0.09965025633573532,
+              "mean_dispersion": 0.0,
+              "resolved_thresholds": {
+                "beta_read": 10.99573227355399,
+                "beta_write": 14.99573227355399,
+                "initial_uncertainty": 2.509835720062256,
+                "uncertainty_min": 0.0002509835720062256,
+                "uncertainty_max": 25.09835720062256,
+                "alpha_n": 0.5,
+                "alpha_s": 0.5,
+                "tau_sim": 0.85,
+                "tau_support": 10.0,
+                "tau_eff": 2.0,
+                "n_kish_min": 16.0,
+                "tau_uncert": 0.13605207565195293,
+                "riccati_p_inf": 0.09965024556226279
+              },
+              "gram_before": {
+                "mean_off_diag": -0.002879292471334338,
+                "max_off_diag": 0.9170953631401062,
+                "active_count": 10
+              },
+              "gram_after": {
+                "mean_off_diag": 0.18188603222370148,
+                "max_off_diag": 0.9424257874488831,
+                "active_count": 20
+              },
+              "mean_kish_ess": 0.0,
+              "mean_sharpness": 0.0
+            },
+            {
+              "epoch": 3,
+              "direct_train_accuracy": 0.7945,
+              "direct_val_accuracy": 0.814,
+              "memory_val_accuracy": 0.702,
+              "retrieval_delta_val": -0.11199999999999999,
+              "mean_online_sim_loss": 0.049504641676321626,
+              "mean_online_gain": 0.15876314975321293,
+              "active_total": 20,
+              "observation_noise": 0.20550001,
+              "buffer_utilization": 0.25,
+              "pruned": 0,
+              "pruned_low_mass": 0,
+              "pruned_diffuse": 0,
+              "coalesced": 0,
+              "coalesce_candidates": 1,
+              "spawned": 0,
+              "spawn_events": [],
+              "mean_uncertainty": 0.11343147605657578,
+              "mean_dispersion": 0.11090023815631866,
+              "resolved_thresholds": {
+                "beta_read": 10.99573227355399,
+                "beta_write": 14.99573227355399,
+                "initial_uncertainty": 2.509835720062256,
+                "uncertainty_min": 0.0002509835720062256,
+                "uncertainty_max": 25.09835720062256,
+                "alpha_n": 0.5,
+                "alpha_s": 0.5,
+                "tau_sim": 0.85,
+                "tau_support": 5.0,
+                "tau_eff": 0.5,
+                "n_kish_min": 10.0,
+                "tau_uncert": 0.12378059601742376,
+                "riccati_p_inf": 0.08545455932940438
+              },
+              "gram_before": {
+                "mean_off_diag": 0.2017604261636734,
+                "max_off_diag": 0.9700378775596619,
+                "active_count": 20
+              },
+              "gram_after": {
+                "mean_off_diag": 0.2017604261636734,
+                "max_off_diag": 0.9700378775596619,
+                "active_count": 20
+              },
+              "mean_kish_ess": 224.1414031982422,
+              "mean_sharpness": 0.4714958667755127
+            }
+          ],
+          "test": {
+            "gaussian": {
+              "0.0": 0.51,
+              "0.5": 0.265,
+              "1.0": 0.143
+            },
+            "salt_pepper": {
+              "0.0": 0.51,
+              "0.2": 0.357
+            },
+            "occlusion": {
+              "0": 0.51,
+              "7": 0.49
+            }
+          },
+          "direct_test_corruptions": {
+            "gaussian": {
+              "0.0": 0.64,
+              "0.5": 0.329,
+              "1.0": 0.216
+            },
+            "salt_pepper": {
+              "0.0": 0.64,
+              "0.2": 0.414
+            },
+            "occlusion": {
+              "0": 0.64,
+              "7": 0.627
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": 1,
+      "ablations": {
+        "fixed_capacity": {
+          "train_accuracy": 0.611,
+          "validation_accuracy": 0.58,
+          "test_accuracy": 0.466,
+          "direct_train_accuracy": 0.8515,
+          "direct_validation_accuracy": 0.792,
+          "direct_test_accuracy": 0.64,
+          "retrieval_delta_test": -0.174,
+          "test_entropy": 0.6194375457763672,
+          "test_top1_mass": 0.7679809417724609,
+          "final_active_prototypes": 10,
+          "buffer_utilization": 0.125,
+          "total_pruned": 0,
+          "total_pruned_low_mass": 0,
+          "total_pruned_diffuse": 0,
+          "total_coalesced": 0,
+          "total_spawned": 0,
+          "total_turnover": 0,
+          "average_prototype_lifetime": 2.0,
+          "spawned_subsequently_removed_fraction": 0.0,
+          "epochs": [
+            {
+              "epoch": 1,
+              "direct_train_accuracy": 0.452,
+              "direct_val_accuracy": 0.674,
+              "memory_val_accuracy": 0.514,
+              "retrieval_delta_val": -0.16000000000000003,
+              "mean_online_sim_loss": 0.0,
+              "mean_online_gain": 0.0,
+              "active_total": 10,
+              "buffer_utilization": 0.125,
+              "pruned": 0,
+              "pruned_low_mass": 0,
+              "pruned_diffuse": 0,
+              "coalesced": 0,
+              "coalesce_candidates": 0,
+              "spawned": 0,
+              "mean_uncertainty": 2.765735149383545,
+              "mean_dispersion": 0.0,
+              "gram_after": {
+                "mean_off_diag": 0.0,
+                "max_off_diag": 0.0
+              },
+              "mean_kish_ess": 0.0,
+              "mean_sharpness": 0.0
+            },
+            {
+              "epoch": 2,
+              "direct_train_accuracy": 0.733,
+              "direct_val_accuracy": 0.76,
+              "memory_val_accuracy": 0.606,
+              "retrieval_delta_val": -0.15400000000000003,
+              "mean_online_sim_loss": 0.0,
+              "mean_online_gain": 0.2993444763123989,
+              "active_total": 10,
+              "observation_noise": 0.26700001,
+              "buffer_utilization": 0.125,
+              "pruned": 0,
+              "pruned_low_mass": 0,
+              "pruned_diffuse": 0,
+              "coalesced": 0,
+              "coalesce_candidates": 0,
+              "spawned": 0,
+              "spawn_events": [],
+              "mean_uncertainty": 0.09545409679412842,
+              "mean_dispersion": 0.14834128320217133,
+              "resolved_thresholds": {
+                "beta_read": 10.302585092994047,
+                "beta_write": 14.302585092994047,
+                "initial_uncertainty": 2.765734910964966,
+                "uncertainty_min": 0.0002765734910964966,
+                "uncertainty_max": 27.657349109649658,
+                "alpha_n": 0.5,
+                "alpha_s": 0.5,
+                "tau_sim": 0.85,
+                "tau_support": 10.0,
+                "tau_eff": 2.0,
+                "n_kish_min": 16.0,
+                "tau_uncert": 0.14215442293110106,
+                "riccati_p_inf": 0.10086742873245085
+              },
+              "gram_before": {
+                "mean_off_diag": -0.024067560210824013,
+                "max_off_diag": 0.7643070220947266,
+                "active_count": 10
+              },
+              "gram_after": {
+                "mean_off_diag": -0.024067560210824013,
+                "max_off_diag": 0.7643070220947266,
+                "active_count": 10
+              },
+              "mean_kish_ess": 252.37991333007812,
+              "mean_sharpness": 0.7834702730178833
+            },
+            {
+              "epoch": 3,
+              "direct_train_accuracy": 0.825,
+              "direct_val_accuracy": 0.792,
+              "memory_val_accuracy": 0.58,
+              "retrieval_delta_val": -0.21200000000000008,
+              "mean_online_sim_loss": 0.0,
+              "mean_online_gain": 0.2716193599626422,
+              "active_total": 10,
+              "observation_noise": 0.17500001000000004,
+              "buffer_utilization": 0.125,
+              "pruned": 0,
+              "pruned_low_mass": 0,
+              "pruned_diffuse": 0,
+              "coalesced": 0,
+              "coalesce_candidates": 0,
+              "spawned": 0,
+              "spawn_events": [],
+              "mean_uncertainty": 0.07576098293066025,
+              "mean_dispersion": 0.13579204678535461,
+              "resolved_thresholds": {
+                "beta_read": 10.302585092994047,
+                "beta_write": 14.302585092994047,
+                "initial_uncertainty": 2.765734910964966,
+                "uncertainty_min": 0.0002765734910964966,
+                "uncertainty_max": 27.657349109649658,
+                "alpha_n": 0.5,
+                "alpha_s": 0.5,
+                "tau_sim": 0.85,
+                "tau_support": 10.0,
+                "tau_eff": 2.0,
+                "n_kish_min": 16.0,
+                "tau_uncert": 0.12841704489790098,
+                "riccati_p_inf": 0.0847601105384946
+              },
+              "gram_before": {
+                "mean_off_diag": 0.05008266866207123,
+                "max_off_diag": 0.8000290393829346,
+                "active_count": 10
+              },
+              "gram_after": {
+                "mean_off_diag": 0.05008266866207123,
+                "max_off_diag": 0.8000290393829346,
+                "active_count": 10
+              },
+              "mean_kish_ess": 252.5648651123047,
+              "mean_sharpness": 0.7861077785491943
+            }
+          ],
+          "test": {
+            "gaussian": {
+              "0.0": 0.466,
+              "0.5": 0.284,
+              "1.0": 0.147
+            },
+            "salt_pepper": {
+              "0.0": 0.466,
+              "0.2": 0.325
+            },
+            "occlusion": {
+              "0": 0.466,
+              "7": 0.425
+            }
+          },
+          "direct_test_corruptions": {
+            "gaussian": {
+              "0.0": 0.64,
+              "0.5": 0.334,
+              "1.0": 0.153
+            },
+            "salt_pepper": {
+              "0.0": 0.64,
+              "0.2": 0.376
+            },
+            "occlusion": {
+              "0": 0.64,
+              "7": 0.616
+            }
+          }
+        },
+        "dynamic_adaptive": {
+          "train_accuracy": 0.766,
+          "validation_accuracy": 0.708,
+          "test_accuracy": 0.588,
+          "direct_train_accuracy": 0.8515,
+          "direct_validation_accuracy": 0.792,
+          "direct_test_accuracy": 0.64,
+          "retrieval_delta_test": -0.052000000000000046,
+          "test_entropy": 1.034025131225586,
+          "test_top1_mass": 0.607270248413086,
+          "final_active_prototypes": 20,
+          "buffer_utilization": 0.25,
+          "total_pruned": 0,
+          "total_pruned_low_mass": 0,
+          "total_pruned_diffuse": 0,
+          "total_coalesced": 0,
+          "total_spawned": 10,
+          "total_turnover": 10,
+          "average_prototype_lifetime": 1.0,
+          "spawned_subsequently_removed_fraction": 0.0,
+          "epochs": [
+            {
+              "epoch": 1,
+              "direct_train_accuracy": 0.452,
+              "direct_val_accuracy": 0.674,
+              "memory_val_accuracy": 0.514,
+              "retrieval_delta_val": -0.16000000000000003,
+              "mean_online_sim_loss": 0.0,
+              "mean_online_gain": 0.0,
+              "active_total": 10,
+              "buffer_utilization": 0.125,
+              "pruned": 0,
+              "pruned_low_mass": 0,
+              "pruned_diffuse": 0,
+              "coalesced": 0,
+              "coalesce_candidates": 0,
+              "spawned": 0,
+              "mean_uncertainty": 2.765735149383545,
+              "mean_dispersion": 0.0,
+              "gram_after": {
+                "mean_off_diag": 0.0,
+                "max_off_diag": 0.0
+              },
+              "mean_kish_ess": 0.0,
+              "mean_sharpness": 0.0
+            },
+            {
+              "epoch": 2,
+              "direct_train_accuracy": 0.733,
+              "direct_val_accuracy": 0.76,
+              "memory_val_accuracy": 0.64,
+              "retrieval_delta_val": -0.12,
+              "mean_online_sim_loss": 0.0,
+              "mean_online_gain": 0.2993444763123989,
+              "active_total": 20,
+              "observation_noise": 0.26700001,
+              "buffer_utilization": 0.25,
+              "pruned": 0,
+              "pruned_low_mass": 0,
+              "pruned_diffuse": 0,
+              "coalesced": 0,
+              "coalesce_candidates": 0,
+              "spawned": 10,
+              "spawn_events": [
+                {
+                  "epoch": 2,
+                  "parent_slot": 9,
+                  "child_slot": 10,
+                  "uncertainty": 0.23360498249530792,
+                  "child_uncertainty": 0.10086742788553238,
+                  "lambda1": 25.8421573638916,
+                  "lambda2": 19.889875411987305,
+                  "anisotropy": 0.23715642008605187,
+                  "kish_ess": 163.24549865722656,
+                  "split_scale": 0.5787582123833275,
+                  "displacement_norm": 2.9421279430389404
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 8,
+                  "child_slot": 11,
+                  "uncertainty": 0.22856348752975464,
+                  "child_uncertainty": 0.10086742788553238,
+                  "lambda1": 34.77009582519531,
+                  "lambda2": 23.894861221313477,
+                  "anisotropy": 0.2911139143104277,
+                  "kish_ess": 265.7492980957031,
+                  "split_scale": 0.7579249102026319,
+                  "displacement_norm": 4.469193458557129
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 0,
+                  "child_slot": 12,
+                  "uncertainty": 0.2242828756570816,
+                  "child_uncertainty": 0.10086742788553238,
+                  "lambda1": 57.28009796142578,
+                  "lambda2": 31.540468215942383,
+                  "anisotropy": 0.3767593907864012,
+                  "kish_ess": 201.76890563964844,
+                  "split_scale": 0.7081694379030024,
+                  "displacement_norm": 5.359682559967041
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 5,
+                  "child_slot": 13,
+                  "uncertainty": 0.2133300006389618,
+                  "child_uncertainty": 0.10086742788553238,
+                  "lambda1": 46.352989196777344,
+                  "lambda2": 28.506473541259766,
+                  "anisotropy": 0.33105532666385784,
+                  "kish_ess": 256.0504150390625,
+                  "split_scale": 0.6626221643715896,
+                  "displacement_norm": 4.511332988739014
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 1,
+                  "child_slot": 14,
+                  "uncertainty": 0.21157322824001312,
+                  "child_uncertainty": 0.10086742788553238,
+                  "lambda1": 30.555973052978516,
+                  "lambda2": 22.124805450439453,
+                  "anisotropy": 0.2811813748114117,
+                  "kish_ess": 224.72390747070312,
+                  "split_scale": 0.9131695437746802,
+                  "displacement_norm": 5.047768592834473
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 6,
+                  "child_slot": 15,
+                  "uncertainty": 0.2029053270816803,
+                  "child_uncertainty": 0.10086742788553238,
+                  "lambda1": 44.61402130126953,
+                  "lambda2": 26.704605102539062,
+                  "anisotropy": 0.3175150350647028,
+                  "kish_ess": 252.3867950439453,
+                  "split_scale": 0.6970584627276689,
+                  "displacement_norm": 4.655914783477783
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 4,
+                  "child_slot": 16,
+                  "uncertainty": 0.2022286355495453,
+                  "child_uncertainty": 0.10086742788553238,
+                  "lambda1": 16.90206527709961,
+                  "lambda2": 14.07875919342041,
+                  "anisotropy": 0.28093446167209113,
+                  "kish_ess": 389.18316650390625,
+                  "split_scale": 0.6637256589038147,
+                  "displacement_norm": 2.7287161350250244
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 7,
+                  "child_slot": 17,
+                  "uncertainty": 0.1944686621427536,
+                  "child_uncertainty": 0.10086742788553238,
+                  "lambda1": 29.24078941345215,
+                  "lambda2": 19.055431365966797,
+                  "anisotropy": 0.3050378072704009,
+                  "kish_ess": 129.19515991210938,
+                  "split_scale": 0.5451096745350063,
+                  "displacement_norm": 2.9476675987243652
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 3,
+                  "child_slot": 18,
+                  "uncertainty": 0.18514637649059296,
+                  "child_uncertainty": 0.10086742788553238,
+                  "lambda1": 38.40498352050781,
+                  "lambda2": 19.804384231567383,
+                  "anisotropy": 0.32350493572217925,
+                  "kish_ess": 261.3602294921875,
+                  "split_scale": 0.5162272829072266,
+                  "displacement_norm": 3.1991517543792725
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 2,
+                  "child_slot": 19,
+                  "uncertainty": 0.18319663405418396,
+                  "child_uncertainty": 0.10086742788553238,
+                  "lambda1": 25.13832664489746,
+                  "lambda2": 17.561176300048828,
+                  "anisotropy": 0.29225087392093885,
+                  "kish_ess": 380.1357727050781,
+                  "split_scale": 0.6313438933372569,
+                  "displacement_norm": 3.1654393672943115
+                }
+              ],
+              "mean_uncertainty": 0.10086743533611298,
+              "mean_dispersion": 0.0,
+              "resolved_thresholds": {
+                "beta_read": 10.99573227355399,
+                "beta_write": 14.99573227355399,
+                "initial_uncertainty": 2.765734910964966,
+                "uncertainty_min": 0.0002765734910964966,
+                "uncertainty_max": 27.657349109649658,
+                "alpha_n": 0.5,
+                "alpha_s": 0.5,
+                "tau_sim": 0.85,
+                "tau_support": 10.0,
+                "tau_eff": 2.0,
+                "n_kish_min": 16.0,
+                "tau_uncert": 0.14215442293110106,
+                "riccati_p_inf": 0.10086742873245085
+              },
+              "gram_before": {
+                "mean_off_diag": -0.024067560210824013,
+                "max_off_diag": 0.7643070220947266,
+                "active_count": 10
+              },
+              "gram_after": {
+                "mean_off_diag": 0.06404902786016464,
+                "max_off_diag": 0.9779295921325684,
+                "active_count": 20
+              },
+              "mean_kish_ess": 0.0,
+              "mean_sharpness": 0.0
+            },
+            {
+              "epoch": 3,
+              "direct_train_accuracy": 0.825,
+              "direct_val_accuracy": 0.792,
+              "memory_val_accuracy": 0.708,
+              "retrieval_delta_val": -0.08400000000000007,
+              "mean_online_sim_loss": 0.05287788761779666,
+              "mean_online_gain": 0.20616431441158056,
+              "active_total": 20,
+              "observation_noise": 0.17500001000000004,
+              "buffer_utilization": 0.25,
+              "pruned": 0,
+              "pruned_low_mass": 0,
+              "pruned_diffuse": 0,
+              "coalesced": 0,
+              "coalesce_candidates": 3,
+              "spawned": 0,
+              "spawn_events": [],
+              "mean_uncertainty": 0.1370667666196823,
+              "mean_dispersion": 0.1234031692147255,
+              "resolved_thresholds": {
+                "beta_read": 10.99573227355399,
+                "beta_write": 14.99573227355399,
+                "initial_uncertainty": 2.765734910964966,
+                "uncertainty_min": 0.0002765734910964966,
+                "uncertainty_max": 27.657349109649658,
+                "alpha_n": 0.5,
+                "alpha_s": 0.5,
+                "tau_sim": 0.85,
+                "tau_support": 5.0,
+                "tau_eff": 0.5,
+                "n_kish_min": 10.0,
+                "tau_uncert": 0.12841704489790098,
+                "riccati_p_inf": 0.0847601105384946
+              },
+              "gram_before": {
+                "mean_off_diag": 0.046895407140254974,
+                "max_off_diag": 0.9878512620925903,
+                "active_count": 20
+              },
+              "gram_after": {
+                "mean_off_diag": 0.046895407140254974,
+                "max_off_diag": 0.9878512620925903,
+                "active_count": 20
+              },
+              "mean_kish_ess": 170.94570922851562,
+              "mean_sharpness": 0.5892916917800903
+            }
+          ],
+          "test": {
+            "gaussian": {
+              "0.0": 0.588,
+              "0.5": 0.287,
+              "1.0": 0.127
+            },
+            "salt_pepper": {
+              "0.0": 0.588,
+              "0.2": 0.355
+            },
+            "occlusion": {
+              "0": 0.588,
+              "7": 0.55
+            }
+          },
+          "direct_test_corruptions": {
+            "gaussian": {
+              "0.0": 0.64,
+              "0.5": 0.334,
+              "1.0": 0.153
+            },
+            "salt_pepper": {
+              "0.0": 0.64,
+              "0.2": 0.376
+            },
+            "occlusion": {
+              "0": 0.64,
+              "7": 0.616
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": 2,
+      "ablations": {
+        "fixed_capacity": {
+          "train_accuracy": 0.6445,
+          "validation_accuracy": 0.584,
+          "test_accuracy": 0.456,
+          "direct_train_accuracy": 0.811,
+          "direct_validation_accuracy": 0.778,
+          "direct_test_accuracy": 0.605,
+          "retrieval_delta_test": -0.14899999999999997,
+          "test_entropy": 0.7879845275878906,
+          "test_top1_mass": 0.6794492645263672,
+          "final_active_prototypes": 10,
+          "buffer_utilization": 0.125,
+          "total_pruned": 0,
+          "total_pruned_low_mass": 0,
+          "total_pruned_diffuse": 0,
+          "total_coalesced": 0,
+          "total_spawned": 0,
+          "total_turnover": 0,
+          "average_prototype_lifetime": 2.0,
+          "spawned_subsequently_removed_fraction": 0.0,
+          "epochs": [
+            {
+              "epoch": 1,
+              "direct_train_accuracy": 0.4785,
+              "direct_val_accuracy": 0.674,
+              "memory_val_accuracy": 0.514,
+              "retrieval_delta_val": -0.16000000000000003,
+              "mean_online_sim_loss": 0.0,
+              "mean_online_gain": 0.0,
+              "active_total": 10,
+              "buffer_utilization": 0.125,
+              "pruned": 0,
+              "pruned_low_mass": 0,
+              "pruned_diffuse": 0,
+              "coalesced": 0,
+              "coalesce_candidates": 0,
+              "spawned": 0,
+              "mean_uncertainty": 4.004421234130859,
+              "mean_dispersion": 0.0,
+              "gram_after": {
+                "mean_off_diag": 0.0,
+                "max_off_diag": 0.0
+              },
+              "mean_kish_ess": 0.0,
+              "mean_sharpness": 0.0
+            },
+            {
+              "epoch": 2,
+              "direct_train_accuracy": 0.7265,
+              "direct_val_accuracy": 0.728,
+              "memory_val_accuracy": 0.55,
+              "retrieval_delta_val": -0.17799999999999994,
+              "mean_online_sim_loss": 0.00440492010966409,
+              "mean_online_gain": 0.3220057301223278,
+              "active_total": 10,
+              "observation_noise": 0.27350000999999996,
+              "buffer_utilization": 0.125,
+              "pruned": 0,
+              "pruned_low_mass": 0,
+              "pruned_diffuse": 0,
+              "coalesced": 0,
+              "coalesce_candidates": 0,
+              "spawned": 0,
+              "spawn_events": [],
+              "mean_uncertainty": 0.11491923034191132,
+              "mean_dispersion": 0.1392553150653839,
+              "resolved_thresholds": {
+                "beta_read": 10.302585092994047,
+                "beta_write": 14.302585092994047,
+                "initial_uncertainty": 4.004421234130859,
+                "uncertainty_min": 0.00040044212341308594,
+                "uncertainty_max": 40.044212341308594,
+                "alpha_n": 0.5,
+                "alpha_s": 0.5,
+                "tau_sim": 0.85,
+                "tau_support": 10.0,
+                "tau_eff": 2.0,
+                "n_kish_min": 16.0,
+                "tau_uncert": 0.18918389688994472,
+                "riccati_p_inf": 0.1265724567627522
+              },
+              "gram_before": {
+                "mean_off_diag": -0.049275025725364685,
+                "max_off_diag": 0.928382158279419,
+                "active_count": 10
+              },
+              "gram_after": {
+                "mean_off_diag": -0.049275025725364685,
+                "max_off_diag": 0.928382158279419,
+                "active_count": 10
+              },
+              "mean_kish_ess": 280.8372497558594,
+              "mean_sharpness": 0.7301225662231445
+            },
+            {
+              "epoch": 3,
+              "direct_train_accuracy": 0.787,
+              "direct_val_accuracy": 0.778,
+              "memory_val_accuracy": 0.584,
+              "retrieval_delta_val": -0.19400000000000006,
+              "mean_online_sim_loss": 0.011851774121169,
+              "mean_online_gain": 0.2678162716329098,
+              "active_total": 10,
+              "observation_noise": 0.21300000999999996,
+              "buffer_utilization": 0.125,
+              "pruned": 0,
+              "pruned_low_mass": 0,
+              "pruned_diffuse": 0,
+              "coalesced": 0,
+              "coalesce_candidates": 0,
+              "spawned": 0,
+              "spawn_events": [],
+              "mean_uncertainty": 0.10851459205150604,
+              "mean_dispersion": 0.14682409167289734,
+              "resolved_thresholds": {
+                "beta_read": 10.302585092994047,
+                "beta_write": 14.302585092994047,
+                "initial_uncertainty": 4.004421234130859,
+                "uncertainty_min": 0.00040044212341308594,
+                "uncertainty_max": 40.044212341308594,
+                "alpha_n": 0.5,
+                "alpha_s": 0.5,
+                "tau_sim": 0.85,
+                "tau_support": 10.0,
+                "tau_eff": 2.0,
+                "n_kish_min": 16.0,
+                "tau_uncert": 0.17904270668686278,
+                "riccati_p_inf": 0.11452238323188733
+              },
+              "gram_before": {
+                "mean_off_diag": 0.10539599508047104,
+                "max_off_diag": 0.9645978808403015,
+                "active_count": 10
+              },
+              "gram_after": {
+                "mean_off_diag": 0.10539599508047104,
+                "max_off_diag": 0.9645978808403015,
+                "active_count": 10
+              },
+              "mean_kish_ess": 284.30499267578125,
+              "mean_sharpness": 0.7193619012832642
+            }
+          ],
+          "test": {
+            "gaussian": {
+              "0.0": 0.456,
+              "0.5": 0.331,
+              "1.0": 0.149
+            },
+            "salt_pepper": {
+              "0.0": 0.456,
+              "0.2": 0.379
+            },
+            "occlusion": {
+              "0": 0.456,
+              "7": 0.431
+            }
+          },
+          "direct_test_corruptions": {
+            "gaussian": {
+              "0.0": 0.605,
+              "0.5": 0.286,
+              "1.0": 0.128
+            },
+            "salt_pepper": {
+              "0.0": 0.605,
+              "0.2": 0.386
+            },
+            "occlusion": {
+              "0": 0.605,
+              "7": 0.585
+            }
+          }
+        },
+        "dynamic_adaptive": {
+          "train_accuracy": 0.705,
+          "validation_accuracy": 0.648,
+          "test_accuracy": 0.509,
+          "direct_train_accuracy": 0.811,
+          "direct_validation_accuracy": 0.778,
+          "direct_test_accuracy": 0.605,
+          "retrieval_delta_test": -0.09599999999999997,
+          "test_entropy": 1.22747607421875,
+          "test_top1_mass": 0.5326753921508789,
+          "final_active_prototypes": 20,
+          "buffer_utilization": 0.25,
+          "total_pruned": 0,
+          "total_pruned_low_mass": 0,
+          "total_pruned_diffuse": 0,
+          "total_coalesced": 0,
+          "total_spawned": 10,
+          "total_turnover": 10,
+          "average_prototype_lifetime": 1.0,
+          "spawned_subsequently_removed_fraction": 0.0,
+          "epochs": [
+            {
+              "epoch": 1,
+              "direct_train_accuracy": 0.4785,
+              "direct_val_accuracy": 0.674,
+              "memory_val_accuracy": 0.514,
+              "retrieval_delta_val": -0.16000000000000003,
+              "mean_online_sim_loss": 0.0,
+              "mean_online_gain": 0.0,
+              "active_total": 10,
+              "buffer_utilization": 0.125,
+              "pruned": 0,
+              "pruned_low_mass": 0,
+              "pruned_diffuse": 0,
+              "coalesced": 0,
+              "coalesce_candidates": 0,
+              "spawned": 0,
+              "mean_uncertainty": 4.004421234130859,
+              "mean_dispersion": 0.0,
+              "gram_after": {
+                "mean_off_diag": 0.0,
+                "max_off_diag": 0.0
+              },
+              "mean_kish_ess": 0.0,
+              "mean_sharpness": 0.0
+            },
+            {
+              "epoch": 2,
+              "direct_train_accuracy": 0.7265,
+              "direct_val_accuracy": 0.728,
+              "memory_val_accuracy": 0.598,
+              "retrieval_delta_val": -0.13,
+              "mean_online_sim_loss": 0.00440492010966409,
+              "mean_online_gain": 0.3220057301223278,
+              "active_total": 20,
+              "observation_noise": 0.27350000999999996,
+              "buffer_utilization": 0.25,
+              "pruned": 0,
+              "pruned_low_mass": 0,
+              "pruned_diffuse": 0,
+              "coalesced": 0,
+              "coalesce_candidates": 0,
+              "spawned": 10,
+              "spawn_events": [
+                {
+                  "epoch": 2,
+                  "parent_slot": 6,
+                  "child_slot": 10,
+                  "uncertainty": 0.2949703335762024,
+                  "child_uncertainty": 0.12657245993614197,
+                  "lambda1": 37.6861686706543,
+                  "lambda2": 29.653671264648438,
+                  "anisotropy": 0.32822646393634997,
+                  "kish_ess": 168.01065063476562,
+                  "split_scale": 0.8378881012965407,
+                  "displacement_norm": 5.1437153816223145
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 3,
+                  "child_slot": 11,
+                  "uncertainty": 0.29000556468963623,
+                  "child_uncertainty": 0.12657245993614197,
+                  "lambda1": 32.927398681640625,
+                  "lambda2": 25.954275131225586,
+                  "anisotropy": 0.28413260177310695,
+                  "kish_ess": 265.901123046875,
+                  "split_scale": 0.7467937271914835,
+                  "displacement_norm": 4.285280704498291
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 5,
+                  "child_slot": 12,
+                  "uncertainty": 0.2873370349407196,
+                  "child_uncertainty": 0.12657245993614197,
+                  "lambda1": 32.60566329956055,
+                  "lambda2": 23.381383895874023,
+                  "anisotropy": 0.3174428425502006,
+                  "kish_ess": 245.53099060058594,
+                  "split_scale": 0.8048112196719235,
+                  "displacement_norm": 4.595583915710449
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 4,
+                  "child_slot": 13,
+                  "uncertainty": 0.2747243344783783,
+                  "child_uncertainty": 0.12657245993614197,
+                  "lambda1": 20.232454299926758,
+                  "lambda2": 17.304304122924805,
+                  "anisotropy": 0.29745105791816145,
+                  "kish_ess": 176.6995849609375,
+                  "split_scale": 1.0366716487841192,
+                  "displacement_norm": 4.663001537322998
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 0,
+                  "child_slot": 14,
+                  "uncertainty": 0.2654651999473572,
+                  "child_uncertainty": 0.12657245993614197,
+                  "lambda1": 24.42379379272461,
+                  "lambda2": 16.366483688354492,
+                  "anisotropy": 0.3065216075400159,
+                  "kish_ess": 147.6054229736328,
+                  "split_scale": 0.6652115328716567,
+                  "displacement_norm": 3.2875051498413086
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 8,
+                  "child_slot": 15,
+                  "uncertainty": 0.2564678192138672,
+                  "child_uncertainty": 0.12657245993614197,
+                  "lambda1": 29.441797256469727,
+                  "lambda2": 20.14863395690918,
+                  "anisotropy": 0.2904398690226205,
+                  "kish_ess": 204.7810516357422,
+                  "split_scale": 0.6219338079779085,
+                  "displacement_norm": 3.37463116645813
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 9,
+                  "child_slot": 16,
+                  "uncertainty": 0.24630698561668396,
+                  "child_uncertainty": 0.12657245993614197,
+                  "lambda1": 23.472030639648438,
+                  "lambda2": 18.789674758911133,
+                  "anisotropy": 0.270844601891732,
+                  "kish_ess": 662.0964965820312,
+                  "split_scale": 0.8799553953379519,
+                  "displacement_norm": 4.2632036209106445
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 1,
+                  "child_slot": 17,
+                  "uncertainty": 0.21355372667312622,
+                  "child_uncertainty": 0.12657245993614197,
+                  "lambda1": 25.93271827697754,
+                  "lambda2": 17.597402572631836,
+                  "anisotropy": 0.280860940534091,
+                  "kish_ess": 548.301513671875,
+                  "split_scale": 0.8641696087679943,
+                  "displacement_norm": 4.400712013244629
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 7,
+                  "child_slot": 18,
+                  "uncertainty": 0.20654049515724182,
+                  "child_uncertainty": 0.12657245993614197,
+                  "lambda1": 25.819843292236328,
+                  "lambda2": 21.103689193725586,
+                  "anisotropy": 0.2831627109577902,
+                  "kish_ess": 208.54275512695312,
+                  "split_scale": 1.032028265912727,
+                  "displacement_norm": 5.244071006774902
+                },
+                {
+                  "epoch": 2,
+                  "parent_slot": 2,
+                  "child_slot": 19,
+                  "uncertainty": 0.2018340528011322,
+                  "child_uncertainty": 0.12657245993614197,
+                  "lambda1": 44.61880111694336,
+                  "lambda2": 22.57664680480957,
+                  "anisotropy": 0.38728123825967553,
+                  "kish_ess": 180.90284729003906,
+                  "split_scale": 0.6902714600011309,
+                  "displacement_norm": 4.610827445983887
+                }
+              ],
+              "mean_uncertainty": 0.12657247483730316,
+              "mean_dispersion": 0.0,
+              "resolved_thresholds": {
+                "beta_read": 10.99573227355399,
+                "beta_write": 14.99573227355399,
+                "initial_uncertainty": 4.004421234130859,
+                "uncertainty_min": 0.00040044212341308594,
+                "uncertainty_max": 40.044212341308594,
+                "alpha_n": 0.5,
+                "alpha_s": 0.5,
+                "tau_sim": 0.85,
+                "tau_support": 10.0,
+                "tau_eff": 2.0,
+                "n_kish_min": 16.0,
+                "tau_uncert": 0.18918389688994472,
+                "riccati_p_inf": 0.1265724567627522
+              },
+              "gram_before": {
+                "mean_off_diag": -0.049275025725364685,
+                "max_off_diag": 0.928382158279419,
+                "active_count": 10
+              },
+              "gram_after": {
+                "mean_off_diag": 0.1111009493470192,
+                "max_off_diag": 0.9872252941131592,
+                "active_count": 20
+              },
+              "mean_kish_ess": 0.0,
+              "mean_sharpness": 0.0
+            },
+            {
+              "epoch": 3,
+              "direct_train_accuracy": 0.787,
+              "direct_val_accuracy": 0.778,
+              "memory_val_accuracy": 0.648,
+              "retrieval_delta_val": -0.13,
+              "mean_online_sim_loss": 0.06922109052538872,
+              "mean_online_gain": 0.19482897967100143,
+              "active_total": 20,
+              "observation_noise": 0.21300000999999996,
+              "buffer_utilization": 0.25,
+              "pruned": 0,
+              "pruned_low_mass": 0,
+              "pruned_diffuse": 0,
+              "coalesced": 0,
+              "coalesce_candidates": 1,
+              "spawned": 0,
+              "spawn_events": [],
+              "mean_uncertainty": 0.19497588276863098,
+              "mean_dispersion": 0.1349981278181076,
+              "resolved_thresholds": {
+                "beta_read": 10.99573227355399,
+                "beta_write": 14.99573227355399,
+                "initial_uncertainty": 4.004421234130859,
+                "uncertainty_min": 0.00040044212341308594,
+                "uncertainty_max": 40.044212341308594,
+                "alpha_n": 0.5,
+                "alpha_s": 0.5,
+                "tau_sim": 0.85,
+                "tau_support": 5.0,
+                "tau_eff": 0.5,
+                "n_kish_min": 10.0,
+                "tau_uncert": 0.17904270668686278,
+                "riccati_p_inf": 0.11452238323188733
+              },
+              "gram_before": {
+                "mean_off_diag": 0.07796216011047363,
+                "max_off_diag": 0.9886641502380371,
+                "active_count": 20
+              },
+              "gram_after": {
+                "mean_off_diag": 0.07796216011047363,
+                "max_off_diag": 0.9886641502380371,
+                "active_count": 20
+              },
+              "mean_kish_ess": 205.69638061523438,
+              "mean_sharpness": 0.5017216801643372
+            }
+          ],
+          "test": {
+            "gaussian": {
+              "0.0": 0.509,
+              "0.5": 0.325,
+              "1.0": 0.173
+            },
+            "salt_pepper": {
+              "0.0": 0.509,
+              "0.2": 0.397
+            },
+            "occlusion": {
+              "0": 0.509,
+              "7": 0.485
+            }
+          },
+          "direct_test_corruptions": {
+            "gaussian": {
+              "0.0": 0.605,
+              "0.5": 0.286,
+              "1.0": 0.128
+            },
+            "salt_pepper": {
+              "0.0": 0.605,
+              "0.2": 0.386
+            },
+            "occlusion": {
+              "0": 0.605,
+              "7": 0.585
+            }
+          }
+        }
+      }
+    }
+  ]
+}
