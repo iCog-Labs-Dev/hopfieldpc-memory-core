@@ -103,10 +103,20 @@ class OnlineGASS:
         count = min(20, self.capacity, len(unique))
         centers = unique if count == len(unique) else kmeans_prototypes(
             points, count, generator=torch.Generator().manual_seed(seed))
-        self.centers = centers.to(reference.device)
-        self.variances = self.centers.new_full((count,), self.R)
+        self.initialize_from_prototypes(centers.to(reference.device))
+
+    @torch.no_grad()
+    def initialize_from_prototypes(self, prototypes: Tensor):
+        """Install ordered starting vectors and initialize the native uncertainty state."""
+        if self.centers is not None:
+            raise ValueError("Warm start requires an empty bank")
+        if (prototypes.ndim != 2 or not 1 <= len(prototypes) <= self.capacity
+                or not prototypes.numel() or not prototypes.isfinite().all()):
+            raise ValueError("Expected finite prototypes within capacity")
+        self.centers = prototypes.detach().double().clone()
+        self.variances = self.centers.new_full((len(prototypes),), self.R)
         if self.process_noise == "local":
-            self.slot_process_noise = self.centers.new_full((count,), self.Q)
+            self.slot_process_noise = self.centers.new_full((len(prototypes),), self.Q)
 
     @torch.no_grad()
     def update_process_noise(self, drift: Tensor, write):

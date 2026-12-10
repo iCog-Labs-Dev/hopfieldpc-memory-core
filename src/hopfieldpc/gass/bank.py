@@ -63,14 +63,32 @@ class GASSBank(ReferenceBank):
     def initialize_from_embeddings(self, queries, targets=None, *, seed=0):
         if self.ready and self.cfg.stream_budget is not None:
             raise ValueError("A budgeted stream starts with one initialization. Create a new bank to restart.")
-        if not super().initialize_from_embeddings(queries, targets, seed=seed):
-            return False
+        return super().initialize_from_embeddings(queries, targets, seed=seed)
+
+    @torch.no_grad()
+    def initialize_from_prototypes(self, reference, prototypes):
+        """Start a fresh tied-key/value bank from explicit prototypes with equal mass."""
+        if self.ready:
+            raise ValueError("Explicit prototypes require an empty bank.")
+        u, v = self._observations(reference)
+        points = prototypes.detach().to(self.values)
+        if (not len(u) or points.shape != (self.initial, self.dim) or self.keys.shape[1] != self.dim
+                or not self.geometry.valid_queries(points, fitting=True).all()
+                or (points.abs() > self.cfg.logit_bound).any()):
+            raise ValueError("Invalid reference or initial tied prototypes.")
+        self.geometry.fit_metric(u)
+        keys = self.geometry.seed_keys(points)
+        if not self._feasible_keys(keys):
+            raise ValueError("Initial prototypes are infeasible in the configured key geometry.")
+        self._initialize_layout(keys, points, points.new_full((self.initial,), 1 / self.initial), v)
+
+    def _initialize_layout(self, keys, values, weights, reference):
+        super()._initialize_layout(keys, values, weights, reference)
         active = self.mask
         self.values.clamp_(-self.cfg.logit_bound, self.cfg.logit_bound)
         self.weights[active] = project_mixture(self.weights[active].double(), self.cfg.mixture_floor).to(self.weights)
         self.variance.copy_(self.scale * min(max(self.cfg.observation_noise, self.cfg.variance_min), self.cfg.variance_max))
         self.last_write = {}
-        return True
 
     def _read_logits(self, queries, keys, weights):
         if not self.cfg.recall_steps:

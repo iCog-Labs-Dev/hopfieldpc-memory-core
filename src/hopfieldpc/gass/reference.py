@@ -157,19 +157,22 @@ class ReferenceBank(nn.Module):
         assignment[seeds] = torch.arange(self.initial, device=u.device)
         counts = torch.bincount(assignment, minlength=self.initial)
         means = v.new_zeros(self.initial, self.dim).index_add_(0, assignment, v) / counts[:, None]
-        scale = v.var(0, correction=1).mean() if len(v) > 1 else v.new_zeros(())
+        self._initialize_layout(keys, means, counts.to(v) / len(v), v)
+        return True
+
+    def _initialize_layout(self, keys, values, weights, reference):
+        scale = reference.var(0, correction=1).mean() if len(reference) > 1 else reference.new_zeros(())
         if scale <= 0:
-            scale = v.square().mean()
+            scale = reference.square().mean()
         self.scale.copy_(scale if scale > 0 else self.scale.new_ones(()))
         self.keys.zero_()
         self.values.zero_()
         self.weights.zero_()
         self.keys[:self.initial] = keys
-        self.values[:self.initial] = means
-        self.weights[:self.initial] = 1/self.initial if self.cfg.uniform_weights else counts.to(v) / len(v)
-        self._reset_filters(torch.arange(len(self.weights), device=u.device))
+        self.values[:self.initial] = values
+        self.weights[:self.initial] = 1/self.initial if self.cfg.uniform_weights else weights
+        self._reset_filters(torch.arange(len(self.weights), device=reference.device))
         self.last_structure = {}
-        return True
 
     @torch.no_grad()
     def read(self, queries, fallback=None):
@@ -463,6 +466,7 @@ class ReferenceBank(nn.Module):
                 self.values.copy_(layout.values)
                 self.weights.copy_(layout.weights)
                 self._reset_filters(list(edit.changed))
+                report["trials"][-1]["active_total"] = expected
                 report["pruned"] += int("prune" in edit.name)
                 report["coalesced"] += int("merge" in edit.name)
                 report["spawned"] += int(edit.name == "split" or "birth" in edit.name)

@@ -1,0 +1,404 @@
+{
+  "dataset": "MNIST",
+  "task": "classification",
+  "seed": 1,
+  "method": "Dynamic",
+  "settings": {
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "epochs": 5,
+    "batch_size": 128,
+    "learning_rate": 0.001,
+    "capacity": 80,
+    "beta": 12.0,
+    "mse_tie": 1e-06,
+    "reference_size": 4096,
+    "device": "auto",
+    "threads": 4
+  },
+  "device": "cuda",
+  "train_images": 55000,
+  "val_images": 5000,
+  "test_images": 10000,
+  "warmup_score": 0.9048181818181819,
+  "history": [
+    {
+      "epoch": 1,
+      "direct_train_metric": 0.9048181818181819,
+      "train": {
+        "direct": {
+          "loss": 0.1051613266849983,
+          "accuracy": 0.9683636363636363
+        },
+        "memory": {
+          "loss": 0.16973874388979351,
+          "accuracy": 0.9619636363636364
+        }
+      },
+      "validation": {
+        "direct": {
+          "loss": 0.12136401464649968,
+          "accuracy": 0.966
+        },
+        "memory": {
+          "loss": 0.20029536336722084,
+          "accuracy": 0.9596
+        }
+      },
+      "training_seconds": 2.786764900003618,
+      "slots": 20
+    },
+    {
+      "epoch": 2,
+      "direct_train_metric": 0.9738,
+      "train": {
+        "direct": {
+          "loss": 0.05723331005501669,
+          "accuracy": 0.982890909090909
+        },
+        "memory": {
+          "loss": 0.12628914948854447,
+          "accuracy": 0.9752181818181819
+        }
+      },
+      "validation": {
+        "direct": {
+          "loss": 0.07472908326727572,
+          "accuracy": 0.9768
+        },
+        "memory": {
+          "loss": 0.1682283737858115,
+          "accuracy": 0.9684
+        }
+      },
+      "training_seconds": 49.711287700003595,
+      "memory_wins": 306,
+      "direct_wins": 844,
+      "ties": 53850,
+      "write_candidates": 54694,
+      "both_correct": 52715,
+      "both_wrong": 1135,
+      "slots": 40
+    },
+    {
+      "epoch": 3,
+      "direct_train_metric": 0.980909090909091,
+      "train": {
+        "direct": {
+          "loss": 0.05500709059860995,
+          "accuracy": 0.9820727272727273
+        },
+        "memory": {
+          "loss": 0.11064044313596189,
+          "accuracy": 0.9804363636363637
+        }
+      },
+      "validation": {
+        "direct": {
+          "loss": 0.0721075872234932,
+          "accuracy": 0.9776
+        },
+        "memory": {
+          "loss": 0.15067065360071855,
+          "accuracy": 0.9746
+        }
+      },
+      "training_seconds": 49.81005189999996,
+      "memory_wins": 252,
+      "direct_wins": 706,
+      "ties": 54042,
+      "write_candidates": 54748,
+      "both_correct": 53244,
+      "both_wrong": 798,
+      "slots": 77
+    },
+    {
+      "epoch": 4,
+      "direct_train_metric": 0.9850727272727273,
+      "train": {
+        "direct": {
+          "loss": 0.042329051316533216,
+          "accuracy": 0.9860181818181818
+        },
+        "memory": {
+          "loss": 0.11982784544542394,
+          "accuracy": 0.9791090909090909
+        }
+      },
+      "validation": {
+        "direct": {
+          "loss": 0.0575880460018726,
+          "accuracy": 0.9818
+        },
+        "memory": {
+          "loss": 0.15806579235429552,
+          "accuracy": 0.9738
+        }
+      },
+      "training_seconds": 47.562118900001224,
+      "memory_wins": 236,
+      "direct_wins": 638,
+      "ties": 54126,
+      "write_candidates": 54764,
+      "both_correct": 53541,
+      "both_wrong": 585,
+      "slots": 79
+    },
+    {
+      "epoch": 5,
+      "direct_train_metric": 0.9873818181818181,
+      "train": {
+        "direct": {
+          "loss": 0.02922791399631542,
+          "accuracy": 0.9905818181818182
+        },
+        "memory": {
+          "loss": 0.1143035579242722,
+          "accuracy": 0.9799454545454546
+        }
+      },
+      "validation": {
+        "direct": {
+          "loss": 0.05249969529404394,
+          "accuracy": 0.9826
+        },
+        "memory": {
+          "loss": 0.1714134609236042,
+          "accuracy": 0.9736
+        }
+      },
+      "training_seconds": 48.1893842999998,
+      "memory_wins": 219,
+      "direct_wins": 629,
+      "ties": 54152,
+      "write_candidates": 54781,
+      "both_correct": 53677,
+      "both_wrong": 475,
+      "slots": 80
+    }
+  ],
+  "validation": {
+    "direct": 0.9826,
+    "memory": 0.9736
+  },
+  "test": {
+    "clean": {
+      "direct": 0.9876,
+      "memory": 0.9788
+    },
+    "gaussian_0.1": {
+      "direct": 0.9867,
+      "memory": 0.9804
+    },
+    "gaussian_0.2": {
+      "direct": 0.9794,
+      "memory": 0.9763
+    },
+    "gaussian_0.3": {
+      "direct": 0.9246,
+      "memory": 0.9213
+    },
+    "gaussian_0.5": {
+      "direct": 0.5313,
+      "memory": 0.4973
+    },
+    "gaussian_0.7": {
+      "direct": 0.2828,
+      "memory": 0.2536
+    },
+    "gaussian_1.0": {
+      "direct": 0.18,
+      "memory": 0.1689
+    },
+    "salt_pepper_0.05": {
+      "direct": 0.9591,
+      "memory": 0.9528
+    },
+    "salt_pepper_0.1": {
+      "direct": 0.903,
+      "memory": 0.8964
+    },
+    "salt_pepper_0.2": {
+      "direct": 0.7402,
+      "memory": 0.6964
+    },
+    "salt_pepper_0.3": {
+      "direct": 0.5246,
+      "memory": 0.461
+    },
+    "salt_pepper_0.4": {
+      "direct": 0.3484,
+      "memory": 0.2959
+    },
+    "occlusion_7": {
+      "direct": 0.9393,
+      "memory": 0.9221
+    },
+    "occlusion_10": {
+      "direct": 0.8294,
+      "memory": 0.8006
+    },
+    "occlusion_14": {
+      "direct": 0.581,
+      "memory": 0.5516
+    }
+  },
+  "test_metrics": {
+    "clean": {
+      "direct": {
+        "loss": 0.03824566245241377,
+        "accuracy": 0.9876
+      },
+      "memory": {
+        "loss": 0.12808592910981442,
+        "accuracy": 0.9788
+      }
+    },
+    "gaussian_0.1": {
+      "direct": {
+        "loss": 0.04085957688060521,
+        "accuracy": 0.9867
+      },
+      "memory": {
+        "loss": 0.1203261936464739,
+        "accuracy": 0.9804
+      }
+    },
+    "gaussian_0.2": {
+      "direct": {
+        "loss": 0.0688775631484742,
+        "accuracy": 0.9794
+      },
+      "memory": {
+        "loss": 0.15468264746447188,
+        "accuracy": 0.9763
+      }
+    },
+    "gaussian_0.3": {
+      "direct": {
+        "loss": 0.2242563073819887,
+        "accuracy": 0.9246
+      },
+      "memory": {
+        "loss": 0.5356834868787345,
+        "accuracy": 0.9213
+      }
+    },
+    "gaussian_0.5": {
+      "direct": {
+        "loss": 1.8918132641009164,
+        "accuracy": 0.5313
+      },
+      "memory": {
+        "loss": 4.8061775926801165,
+        "accuracy": 0.4973
+      }
+    },
+    "gaussian_0.7": {
+      "direct": {
+        "loss": 4.3454898899711765,
+        "accuracy": 0.2828
+      },
+      "memory": {
+        "loss": 8.341176347959685,
+        "accuracy": 0.2536
+      }
+    },
+    "gaussian_1.0": {
+      "direct": {
+        "loss": 6.669073186624284,
+        "accuracy": 0.18
+      },
+      "memory": {
+        "loss": 9.668779091316678,
+        "accuracy": 0.1689
+      }
+    },
+    "salt_pepper_0.05": {
+      "direct": {
+        "loss": 0.12990380008168947,
+        "accuracy": 0.9591
+      },
+      "memory": {
+        "loss": 0.3025130196858137,
+        "accuracy": 0.9528
+      }
+    },
+    "salt_pepper_0.1": {
+      "direct": {
+        "loss": 0.32058785522382505,
+        "accuracy": 0.903
+      },
+      "memory": {
+        "loss": 0.729330552882504,
+        "accuracy": 0.8964
+      }
+    },
+    "salt_pepper_0.2": {
+      "direct": {
+        "loss": 1.0157246788649295,
+        "accuracy": 0.7402
+      },
+      "memory": {
+        "loss": 2.509186050098008,
+        "accuracy": 0.6964
+      }
+    },
+    "salt_pepper_0.3": {
+      "direct": {
+        "loss": 2.2005970049452617,
+        "accuracy": 0.5246
+      },
+      "memory": {
+        "loss": 5.149652060084328,
+        "accuracy": 0.461
+      }
+    },
+    "salt_pepper_0.4": {
+      "direct": {
+        "loss": 3.7813919049665796,
+        "accuracy": 0.3484
+      },
+      "memory": {
+        "loss": 7.6108748115013425,
+        "accuracy": 0.2959
+      }
+    },
+    "occlusion_7": {
+      "direct": {
+        "loss": 0.21153860188935258,
+        "accuracy": 0.9393
+      },
+      "memory": {
+        "loss": 0.5697661696586173,
+        "accuracy": 0.9221
+      }
+    },
+    "occlusion_10": {
+      "direct": {
+        "loss": 0.6445125089780175,
+        "accuracy": 0.8294
+      },
+      "memory": {
+        "loss": 1.6687293758979627,
+        "accuracy": 0.8006
+      }
+    },
+    "occlusion_14": {
+      "direct": {
+        "loss": 1.7267742514743896,
+        "accuracy": 0.581
+      },
+      "memory": {
+        "loss": 4.160453284086452,
+        "accuracy": 0.5516
+      }
+    }
+  },
+  "training_seconds": 198.0596077000082
+}

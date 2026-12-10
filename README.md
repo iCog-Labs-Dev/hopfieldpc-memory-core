@@ -12,6 +12,8 @@ Experiment 10 tests the same trained JKU checkpoints on clean MNIST digits and l
 
 Experiment 11 compares online associative memories with per-prototype process noise on MNIST and Fashion-MNIST, including standalone Hopfield GASS recall. [Implementation, results and mathematics](<experiment-id 11/README.md>)
 
+Experiment 12 compares nine conditional memory writers with a no-memory baseline and two JKU lookup initializations on MNIST and Fashion-MNIST classification and reconstruction. [Notebooks and protocol](<experiment-id 12/README.md>)
+
 For the MNIST memory experiments, see [Experiment 5 · safeguarded GASS](<experiment-id 5/README.md>) and [Experiment 6 · retrieval-protected GASS and bottleneck readout](<experiment-id 6/README.md>).
 
 <p align="justify">

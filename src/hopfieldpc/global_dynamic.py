@@ -307,17 +307,27 @@ class GlobalDynamicHopfieldBank(nn.Module):
         embeddings: torch.Tensor,
         *,
         seed: int = 0,
+        prototypes: torch.Tensor | None = None,
     ) -> None:
         """Initialize frozen global center mu and initial K_init active prototypes."""
 
         if embeddings.ndim != 2 or embeddings.shape[1] != self.dim:
             raise ValueError(f"embeddings must have shape [N, {self.dim}].")
-        if embeddings.shape[0] <= self.cfg.initial_memories:
+        if prototypes is None and embeddings.shape[0] <= self.cfg.initial_memories:
             raise ValueError("Need more embeddings than initial_memories to seed k-means.")
         emb = embeddings.detach().to(self.values.device, dtype=self.values.dtype)
         center = emb.mean(dim=0)
         if not torch.isfinite(center).all():
             raise FloatingPointError("Nonfinite embedding center.")
+        if prototypes is not None:
+            centroids = prototypes.detach().to(emb)
+            if (centroids.shape != (self.cfg.initial_memories, self.dim)
+                    or not torch.isfinite(centroids).all()
+                    or ((centroids - center).norm(dim=1) <= self.cfg.eps_norm).any()):
+                raise ValueError("Expected a full set of finite prototypes with nonzero centered keys.")
+        else:
+            gen = torch.Generator(device="cpu").manual_seed(seed)
+            centroids = kmeans_prototypes(emb.cpu(), self.cfg.initial_memories, generator=gen).to(emb)
         self.center.copy_(center)
         self.center_initialized = True
 
@@ -328,10 +338,6 @@ class GlobalDynamicHopfieldBank(nn.Module):
             self.variance_scale.fill_(float(self.cfg.initial_uncertainty))
         self.uncertainty.fill_(self.resolve_initial_uncertainty())
 
-        gen = torch.Generator(device="cpu").manual_seed(seed)
-        centroids = kmeans_prototypes(emb.cpu(), self.cfg.initial_memories, generator=gen).to(
-            self.values.device, dtype=self.values.dtype
-        )
         for j in range(self.cfg.initial_memories):
             key = centroids[j]
             if (key - self.center).norm().item() <= self.cfg.eps_norm:
