@@ -9,6 +9,7 @@ from __future__ import annotations
 import sys
 import time
 import warnings
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -278,22 +279,18 @@ def evaluate_constraints(
     }
 
 
-def train_and_evaluate_seed(
+def train_seed(
     spec: DatasetSpec,
     cfg: dict[str, Any],
     seed: int,
-    data: tuple[torch.Tensor, ...],
+    split: DatasetSplits,
     device: torch.device,
-) -> dict[str, Any]:
-    """Train one shared CNN per seed while updating all memory banks in lockstep."""
-    t0 = time.perf_counter()
-    split = make_dataset_splits(
-        data,
-        seed=seed,
-        val_size=cfg["val_size"],
-        train_subset=cfg["train_subset"],
-        test_subset=cfg["test_subset"],
-    )
+    *,
+    on_epoch_end: Callable[
+        [BackboneNet, dict[str, HybridOnlineBank], dict[str, Any]], None
+    ] | None = None,
+) -> tuple[BackboneNet, dict[str, HybridOnlineBank], list[dict[str, Any]]]:
+    """Train the backbone and memory banks, calling the optional observer after each epoch."""
     num_train = len(split.train_labels)
     train_ids = torch.arange(num_train, dtype=torch.long)
 
@@ -400,6 +397,31 @@ def train_and_evaluate_seed(
             f"mem_active={epoch_record['active_memories']}",
             flush=True,
         )
+
+        if on_epoch_end is not None:
+            on_epoch_end(net, banks, epoch_record)
+
+    return net, banks, history
+
+
+def train_and_evaluate_seed(
+    spec: DatasetSpec,
+    cfg: dict[str, Any],
+    seed: int,
+    data: tuple[torch.Tensor, ...],
+    device: torch.device,
+) -> dict[str, Any]:
+    """Train one shared CNN per seed while updating all memory banks in lockstep."""
+    t0 = time.perf_counter()
+    split = make_dataset_splits(
+        data,
+        seed=seed,
+        val_size=cfg["val_size"],
+        train_subset=cfg["train_subset"],
+        test_subset=cfg["test_subset"],
+    )
+    net, banks, history = train_seed(spec, cfg, seed, split, device)
+    epochs = cfg["epochs"]
 
     _ensure_banks_ready(
         net,
