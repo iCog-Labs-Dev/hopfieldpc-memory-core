@@ -1,5 +1,10 @@
 # Encoder drift and memory retrieval on Fashion-MNIST
 
+In the [online comparison](#online-compensation), updating the retrieval
+center from 256 training anchors improved final EMA validation accuracy from
+81.83% to 83.17%. Using that center only for validation reads reached 83.53%.
+Transforming all prototypes with scaled Procrustes reached 80.97%.
+
 Across three seeds, re-encoding the same 80 training examples reduced mean
 validation accuracy by 7.27 percentage points at epoch 3 and improved it by
 2.07 points at epoch 6. The direction of the effect was consistent across
@@ -108,12 +113,80 @@ optimizer steps, whereas the anchors are clean evaluation-mode embeddings
 from a single checkpoint. The replay measures frozen snapshots and cannot
 establish how an online update changes subsequent writes.
 
+## Online compensation
+
+The [online experiment](online_compensation.py) trains five independent EMA
+banks on identical batches from one encoder per seed. Only the direct CNN loss
+updates the network. After enrollment, each bank accepts candidates when the
+CNN is correct and that bank's prediction is wrong. Changing a bank at the
+end of an epoch can therefore change its writes in the next epoch.
+
+All banks covered every class by epoch 2. At the end of epochs 3–6, the
+experiment fits scaled Procrustes between consecutive sets of embeddings of
+the same 256 training anchors. It records accuracy before and after each
+correction. Validation labels never influence the corrections or writes.
+
+| Method | Prototype update at epoch end | Retrieval center |
+| --- | --- | --- |
+| EMA | None | Epoch-1 training mean |
+| Adaptive center | None | Current anchor mean |
+| Global | Transform every active slot | Epoch-1 training mean |
+| Update-aware | Transform only the surviving share of earlier values | Epoch-1 training mean |
+| Combined | Same as update-aware | Current anchor mean |
+
+For a slot with previous value `v` and `k` EMA merges during the epoch, the
+[update-aware correction](../src/hopfieldpc/compensation.py) adds
+`(1 − α)^k (T(v) − v)` to its current value. This gives the same result as
+transforming the previous value and replaying the same accepted merges.
+It leaves newly allocated slots untouched. The approximation assumes that
+embeddings written during the epoch can stay in their observed coordinates.
+
+![Validation accuracy and accepted writes by epoch for five EMA banks, with direct CNN and read-only controls](results/encoder_drift/online.png)
+
+The **read-only center** control uses the unchanged EMA bank and substitutes
+the current anchor mean only when evaluating clean validation queries. It
+shares EMA's entire write history. At epoch 6 it gained 1.6, 2.0 and 1.5
+percentage points over EMA for seeds 0, 1 and 2. Adaptive centering gained
+1.2, 1.4 and 1.4 points and reduced total writes by 10.1% on average.
+It trailed EMA for all three seeds at epoch 4.
+
+The table averages the [per-seed measurements](results/encoder_drift/online.csv).
+Writes count accepted additions and merges over the entire run. The three
+rightmost columns show final validation accuracy integrated over each
+corruption grid by the trapezoidal rule and divided by the grid range.
+All accuracy and area values are percentages.
+
+| Method | Mean epochs 3–6 | Epoch 6 | Writes | Gaussian | Salt and pepper | Occlusion |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Direct CNN | 84.54 | 85.73 | — | 34.19 | 38.65 | 78.45 |
+| EMA | 80.72 | 81.83 | 1,636 | 30.37 | 35.14 | 74.29 |
+| Adaptive center | 81.51 | 83.17 | 1,470 | 31.99 | 37.36 | 74.86 |
+| Global | 75.47 | 80.97 | 2,060 | 30.15 | 34.92 | 74.09 |
+| Update-aware | 76.65 | 80.77 | 1,993 | 29.28 | 33.96 | 73.14 |
+| Combined | 78.55 | 81.70 | 1,655 | 31.72 | 36.39 | 73.75 |
+| Read-only center | 82.27 | 83.53 | Same as EMA | — | — | — |
+
+Global alignment fell to 66.60% at epoch 3, compared with 78.03% for EMA.
+At epoch 4 the global bank accepted 575 writes on average, compared with
+307 for EMA. Discounting the transform by each slot's merge count softened
+the initial drop but still finished below EMA. The direct CNN led all memory
+variants at the final epoch.
+
+Across the 12 corrections, encoding the anchors and computing their mean
+took a median 207 ms on CPU. Fitting the transform took 2.38 ms and applying
+each correction took 0.40–1.13 ms across method medians. These timings
+exclude validation and serialization. A previous 256 × 64 float32 anchor
+matrix occupies 64 KiB. Each update-aware bank additionally retains up to
+20 KiB of previous values and 80 integer counts.
+
 ## Scope and limitations
 
 At epoch 6, 132 of 215 active EMA slots across the three runs received no
 writes. A slot's last write identifies its most recent update, but gives no
-direct measure of how much older information it retains. These results cover
-three training subsets and clean validation images only.
+direct measure of how much older information it retains. The comparison
+uses three small training subsets of one dataset. The corruption tests use
+paired variants of the same validation images. The read-only control covers
+clean images only. These exploratory results do not estimate test accuracy.
 
 ## Reproduction
 
@@ -133,14 +206,22 @@ to prevent overwriting previous measurements.
 .venv/bin/python "experiment-id 2/alignment_replay.py" runs/drift_reproduction \
   --output runs/drift_reproduction/summary/alignment.csv
 
+.venv/bin/python "experiment-id 2/online_compensation.py" \
+  --seeds 0 1 2 --epochs 6 --anchors 256 --train-size 4000 --val-size 1000 \
+  --threads 3 --output runs/online_reproduction
+
+.venv/bin/python "experiment-id 2/compensation_report.py" runs/online_reproduction \
+  --output runs/online_reproduction/summary
+
 OMP_NUM_THREADS=1 .venv/bin/python -m pytest -q tests/test_drift.py \
-  tests/test_alignment.py tests/test_online_and_updates.py "experiment-id 2/tests"
+  tests/test_alignment.py tests/test_compensation.py tests/test_online_and_updates.py \
+  "experiment-id 2/tests"
 ```
 
 The training configuration comes from Experiment 2 with a 64-dimensional
 encoder output, one warm-up epoch, an 80-slot capacity and EMA alpha 0.1.
 Epoch 1 initializes the center. Blank readings indicate the memory was
-unavailable. The training objective and admission decisions remain unchanged.
+unavailable. All banks use the same training objective and admission rule.
 
 Repeating the experiment with the same seeds reproduced all 18 epoch records
 exactly, excluding elapsed time. Replaying the saved validation embeddings and
@@ -149,9 +230,15 @@ classifier parameters reproduced every recorded validation prediction.
 Each seed directory contains a cumulative `metrics.json` and one
 `epoch_NN.pt` file per epoch. The JSON includes split-local reference IDs,
 configuration, timing, paired prediction counts, and per-slot age, idle epochs
-and write counts. Tensor files include anchor and exemplar embeddings, active
+and write counts. Drift recorder files include anchor and exemplar embeddings, active
 bank values and IDs, center, validation embeddings and labels, classifier
 parameters and predictions. These support offline read comparisons. They do
 not contain the encoder or optimizer needed to resume training.
-Raw run directories are ignored by Git. The CSV stores accuracy and relative
-displacement as fractions. The plot and tables use percentages.
+
+Online tensor files contain the five bank states, anchor embeddings, validation
+labels and predictions before and after correction. The online EMA baseline
+matched the drift recorder's active values and predictions at every ready
+epoch. Replaying the online states with the original validation embeddings
+and heads reproduced all 108,000 recorded post-epoch predictions, including
+both controls. Raw run directories are ignored by Git. CSV files store
+accuracy, corruption areas and relative displacement as fractions.
