@@ -4,6 +4,8 @@ Standalone modern Hopfield memory core for the HopfieldPC project.
 
 Adaptive Hopfield experiment: [detailed results and reproduction](<experiment-id 1/RESULTS.md>).
 
+Experiment 2 tracks [encoder drift and memory retrieval on Fashion-MNIST](<experiment-id 2/DRIFT_RESULTS.md>) across training epochs.
+
 <p align="justify">
 This repository implements and validates the core Hopfield memory mechanism before integration into FabricPC. It focuses on beta-controlled associative retrieval, tensor-shape validation, diagnostics, synthetic benchmarks, and unit tests.
 
