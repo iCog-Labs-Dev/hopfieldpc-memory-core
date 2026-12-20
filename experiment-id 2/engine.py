@@ -286,6 +286,7 @@ def train_seed(
     split: DatasetSplits,
     device: torch.device,
     *,
+    banks: dict[str, HybridOnlineBank] | None = None,
     on_epoch_end: Callable[
         [BackboneNet, dict[str, HybridOnlineBank], dict[str, Any]], None
     ] | None = None,
@@ -300,7 +301,8 @@ def train_seed(
         seed=seed,
         rgb_channels=tuple(cfg.get("rgb_channels", (32, 64, 128))),
     ).to(device)
-    banks = build_banks(spec, cfg, device)
+    if banks is None:
+        banks = build_banks(spec, cfg, device)
 
     optimizer = torch.optim.AdamW(
         net.parameters(),

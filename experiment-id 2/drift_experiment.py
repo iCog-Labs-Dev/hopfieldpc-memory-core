@@ -57,6 +57,7 @@ class DriftRecorder:
         folder: Path,
         device: torch.device,
     ) -> None:
+        self.spec, self.seed = spec, seed
         self.split, self.cfg, self.device = split, cfg, device
         self.folder = folder
         self.anchors, self.exemplars = select_references(
@@ -82,6 +83,11 @@ class DriftRecorder:
         folder.mkdir(parents=True, exist_ok=False)
         write_json(folder / "metrics.json", self.run)
         self.start = perf_counter()
+
+    def train(self) -> None:
+        train_seed(
+            self.spec, self.cfg, self.seed, self.split, self.device, on_epoch_end=self
+        )
 
     @torch.no_grad()
     def __call__(
@@ -204,10 +210,13 @@ class DriftRecorder:
         print(f"  validation={acc}  drift={drift}", flush=True)
 
 
-def main() -> None:
+def run_fashion_experiment(
+    recorder_type, description: str, output: Path, *, evaluate_corruptions: bool = False
+) -> None:
+    """Run a recorder on deterministic Fashion-MNIST training and validation splits."""
     from torchvision.datasets import FashionMNIST
 
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
     parser.add_argument("--epochs", type=int, default=6)
     parser.add_argument("--train-size", type=int, default=4000)
@@ -215,7 +224,7 @@ def main() -> None:
     parser.add_argument("--anchors", type=int, default=256)
     parser.add_argument("--threads", type=int, default=3)
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
-    parser.add_argument("--output", type=Path, default=Path("runs/encoder_drift"))
+    parser.add_argument("--output", type=Path, default=output)
     args = parser.parse_args()
     if len(set(args.seeds)) != len(args.seeds):
         parser.error("Seeds must be unique.")
@@ -223,7 +232,9 @@ def main() -> None:
     device = torch.device("cpu")
     spec = get_dataset_spec("fashion_mnist")
     cfg = build_dataset_config(spec, methods=["ema"], epochs_override=args.epochs)
-    cfg.update(train_subset=args.train_size, val_size=args.val_size, corruptions={})
+    cfg.update(train_subset=args.train_size, val_size=args.val_size)
+    if not evaluate_corruptions:
+        cfg["corruptions"] = {}
     # Split before converting to float32 to avoid copying the full dataset.
     data = FashionMNIST(args.data_dir, train=True, download=False)
     x, y = data.data.unsqueeze(1), data.targets
@@ -238,10 +249,14 @@ def main() -> None:
         )
         split.train_images = split.train_images.float().div_(255)
         split.val_images = split.val_images.float().div_(255)
-        recorder = DriftRecorder(
+        recorder = recorder_type(
             spec, split, cfg, seed, args.anchors, args.output / f"seed_{seed}", device
         )
-        train_seed(spec, cfg, seed, split, device, on_epoch_end=recorder)
+        recorder.train()
+
+
+def main() -> None:
+    run_fashion_experiment(DriftRecorder, __doc__, Path("runs/encoder_drift"))
 
 
 if __name__ == "__main__":
