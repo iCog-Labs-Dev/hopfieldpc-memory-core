@@ -9,18 +9,18 @@ from statistics import mean
 READS = ("direct", "live", "frozen", "stale_examples", "fresh_examples")
 
 
-def epoch_rows(folder: Path) -> list[dict]:
-    """Collect epoch metrics from complete runs with matching configurations."""
-    runs = [
-        json.loads(p.read_text()) for p in sorted(folder.glob("seed_*/metrics.json"))
-    ]
+def load_runs(folder: Path) -> dict[Path, dict]:
+    """Load complete drift recordings with matching configurations."""
+    runs = {
+        p.parent: json.loads(p.read_text(encoding="utf-8"))
+        for p in sorted(folder.glob("seed_*/metrics.json"))
+    }
     if not runs:
         raise ValueError("No recorded seeds found.")
-    rows = []
-    first = runs[0]
-    if len({run["seed"] for run in runs}) != len(runs):
+    first = next(iter(runs.values()))
+    if len({run["seed"] for run in runs.values()}) != len(runs):
         raise ValueError("Duplicate seeds.")
-    for run in runs:
+    for run in runs.values():
         if (
             run["config"] != first["config"]
             or run["dataset"] != first["dataset"]
@@ -31,6 +31,13 @@ def epoch_rows(folder: Path) -> list[dict]:
             range(1, run["config"]["epochs"] + 1)
         ):
             raise ValueError(f"Incomplete run for seed {run['seed']}.")
+    return runs
+
+
+def epoch_rows(folder: Path) -> list[dict]:
+    """Collect epoch metrics from complete runs with matching configurations."""
+    rows = []
+    for run in load_runs(folder).values():
         for r in run["epochs"]:
             rows.append(
                 {

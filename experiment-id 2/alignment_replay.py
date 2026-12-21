@@ -3,32 +3,13 @@
 import argparse
 import csv
 import json
-import sys
 from pathlib import Path
 
 import torch
-import torch.nn.functional as F
+from drift_replay import load_epoch, read_bank
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-
-from hopfieldpc import centered_retrieve, fit_procrustes
+from hopfieldpc import fit_procrustes
 from hopfieldpc.drift import embedding_drift
-
-
-def read_predictions(
-    values: torch.Tensor, center: torch.Tensor, current: dict, cfg: dict
-) -> torch.Tensor:
-    """Use the same validation queries and classifier for each read."""
-    h, _ = centered_retrieve(
-        current["validation_embeddings"],
-        values,
-        center,
-        beta=cfg["hopfield_beta"],
-        num_updates=cfg["hopfield_num_updates"],
-        normalization_epsilon=cfg["normalization_epsilon"],
-    )
-    head = current["head"]
-    return F.linear(h, head["fc.weight"], head["fc.bias"]).argmax(1)
 
 
 @torch.no_grad()
@@ -46,12 +27,12 @@ def compare(source: dict, current: dict, cfg: dict) -> list[dict]:
         (source["exemplars"], "stale_examples"),
         (source["values"], "frozen"),
     ):
-        predictions = read_predictions(values, warmup, current, cfg)
+        predictions, _ = read_bank(values, warmup, current, cfg)
         if not torch.equal(predictions, current["predictions"][key]):
             raise ValueError(f"Could not reproduce the recorded {key} predictions.")
 
     def accuracy(values, center):
-        pred = read_predictions(values, center, current, cfg)
+        pred, _ = read_bank(values, center, current, cfg)
         return int((pred == labels).sum()) / len(labels)
 
     rows = []
@@ -90,23 +71,10 @@ def replay_seed(folder: Path) -> list[dict]:
             f"Expected a complete run with epochs after bank initialization in {folder}."
         )
 
-    def load(epoch):
-        path = folder / f"epoch_{epoch:02d}.pt"
-        data = torch.load(path, map_location="cpu", weights_only=True)
-        if "validation_embeddings" not in data or "head" not in data:
-            raise ValueError(
-                f"{path} lacks validation embeddings or classifier parameters."
-            )
-        if len(data["anchors"]) != len(run["anchor_ids"]) or len(
-            data["exemplars"]
-        ) != len(run["exemplar_ids"]):
-            raise ValueError(f"Reference counts disagree with metrics.json for {path}.")
-        return data
-
-    source = load(start)
+    source = load_epoch(folder, run, start)
     rows = []
     for epoch in range(start + 1, end + 1):
-        for result in compare(source, load(epoch), run["config"]):
+        for result in compare(source, load_epoch(folder, run, epoch), run["config"]):
             rows.append(
                 {"seed": run["seed"], "source_epoch": start, "epoch": epoch, **result}
             )

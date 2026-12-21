@@ -1,4 +1,4 @@
-"""Verify that drift recording preserves the training trajectory."""
+"""Check drift recording, the training trajectory and read-only centering."""
 
 import json
 import sys
@@ -6,9 +6,11 @@ from pathlib import Path
 
 import pytest
 import torch
+import torch.nn.functional as F
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from centering_replay import compare, replay
 from datasets import get_dataset_spec, make_dataset_splits
 from drift_experiment import DriftRecorder, select_references
 from drift_report import epoch_rows
@@ -90,3 +92,73 @@ def test_epoch_artifacts_and_unchanged_training(tmp_path):
             assert row["accuracy"][name] == correct / 40
     with pytest.raises(FileExistsError):
         DriftRecorder(spec, split, cfg, 0, 20, folder, device)
+
+    results = replay(tmp_path)
+    ready_epochs = range(run["frozen_epoch"], cfg["epochs"] + 1)
+    assert len(results) == 4 * len(ready_epochs)
+    assert {r["epoch"] for r in results} == set(ready_epochs)
+    for r in results:
+        live = rows[r["epoch"] - 1]["live"]
+        assert r["beta"] == cfg["hopfield_beta"]
+        assert r["accuracy"] == pytest.approx(
+            live + (r["helped_vs_fixed"] - r["harmed_vs_fixed"]) / r["queries"]
+        )
+
+
+def test_centering_replay_matches_cosine_and_raw_value_readout():
+    values = torch.tensor([[3.0, 1.0], [1.0, 5.0], [-1.0, -2.0]])
+    queries = torch.tensor([[1.0, 2.0], [-2.0, 0.0], [1.0, 0.5]])
+    labels = torch.tensor([0, 1, 0])
+    center = torch.tensor([0.5, 1.0])
+    warmup = {
+        "center": center,
+        "anchors": torch.tensor([[0.0, 2.0], [0.0, 1.0]]),
+        "validation_labels": labels,
+    }
+    current = {
+        **warmup,
+        "anchors": torch.tensor([[2.0, 1.0], [1.0, -1.0]]),
+        "validation_embeddings": queries,
+        "values": values,
+        "head": {"fc.weight": torch.eye(2), "fc.bias": torch.tensor([0.5, -0.5])},
+    }
+    cfg = {
+        "hopfield_beta": 5.0,
+        "hopfield_num_updates": 1,
+        "normalization_epsilon": 1e-8,
+    }
+
+    def expected(origin, beta):
+        scores = F.cosine_similarity(queries[:, None] - origin, values - origin, dim=-1)
+        weights = (beta * scores).softmax(1)
+        logits = weights @ values + current["head"]["fc.bias"]
+        return logits.argmax(1), weights.amax(1).mean().item()
+
+    recorded, _ = expected(center, 5.0)
+    current["predictions"] = {"live": recorded}
+    results = compare(warmup, current, cfg, betas=[10, 10])
+    origins = {
+        "uncentered": 0,
+        "fixed": center,
+        "fixed_anchors": torch.tensor([0.0, 1.5]),
+        "current_anchors": torch.tensor([1.5, 0.0]),
+    }
+    assert len(results) == 8
+    for row in results:
+        beta = row["beta"]
+        pred, peak = expected(origins[row["center"]], beta)
+        baseline, _ = expected(center, beta)
+        assert row["mean_top_weight"] == pytest.approx(peak)
+        assert row["accuracy"] == int((pred == labels).sum()) / len(labels)
+        assert row["helped_vs_fixed"] == int(
+            ((pred == labels) & (baseline != labels)).sum()
+        )
+        assert row["harmed_vs_fixed"] == int(
+            ((pred != labels) & (baseline == labels)).sum()
+        )
+
+    with pytest.raises(ValueError, match="positive"):
+        compare(warmup, current, cfg, betas=[0])
+    current["predictions"]["live"] = 1 - recorded
+    with pytest.raises(ValueError, match="recorded live"):
+        compare(warmup, current, cfg)
