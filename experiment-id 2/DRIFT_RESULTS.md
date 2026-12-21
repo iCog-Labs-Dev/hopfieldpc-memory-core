@@ -1,5 +1,11 @@
 # Encoder drift and memory retrieval on Fashion-MNIST
 
+With [independent banks trained at each β](#online-centering-and-retrieval-sharpness),
+adaptive centering at β = 10 had the highest final validation accuracy among
+memory methods in all three seeds. It averaged **84.60%** with 742 accepted
+writes per run. At the same β, fixed centering reached 83.57% and uncentered
+cosine reached 83.67%. The direct CNN reached 85.73%.
+
 In the [online comparison](#online-compensation) at β = 5, updating the retrieval
 center from 256 training anchors improved final EMA validation accuracy from
 81.83% to 83.17%. Using that center only for validation reads reached 83.53%.
@@ -231,9 +237,58 @@ and 81.74% with current anchors.
 The [per-seed results](results/encoder_drift/centering.csv) count helped and
 harmed predictions relative to the fixed center at the same β. The replay
 verified all 15,000 original fixed-center predictions at β = 5. The additional
-β values are exploratory. Every bank was trained using the fixed center at
-β = 5, so these results only measure changes at read time. They leave open
-how uncentered retrieval would affect which examples enter memory.
+β values are exploratory. The replay uses banks trained with a fixed center
+at β = 5, so these results only measure changes at read time.
+
+## Online centering and retrieval sharpness
+
+The [online comparison](online_centering.py) tests how centering and β
+affect memory formation. Six independent EMA banks share one CNN per seed.
+Each bank uses its own β and center when deciding whether retrieval was
+wrong and a training example is eligible for a write. The center also
+affects which same-class prototype is closest and whether to merge or
+allocate a slot. The merge distance threshold stays at 0.2 for all banks.
+
+At both β = 5 and β = 10, the uncentered bank uses zero from initialization.
+The fixed and adaptive banks start with the epoch-1 training mean. As in the
+earlier online experiment, adaptive banks first update their center at the
+end of epoch 3. That update affects validation immediately and training
+writes from epoch 4. A read-only control at each β uses that β's fixed
+bank with the current anchor mean during clean validation only.
+
+![Clean validation accuracy and accepted writes by epoch at beta 5 and 10](results/encoder_drift/online_centering.png)
+
+The table averages [per-seed results](results/encoder_drift/online_centering.csv).
+Writes count additions and merges over all six epochs, rounded to the nearest
+whole write. The corruption columns use normalized areas under the final
+validation accuracy curves. The CSV counts helped and harmed predictions
+relative to the direct CNN.
+
+| Center | β | Mean epochs 3–6 | Epoch 6 | Writes | Gaussian | Salt and pepper | Occlusion |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Direct CNN | — | 84.54% | 85.73% | — | 34.19% | 38.65% | 78.45% |
+| Fixed | 5 | 80.72% | 81.83% | 1,636 | 30.37% | 35.14% | 74.29% |
+| Uncentered | 5 | 80.08% | 81.20% | 1,917 | 30.10% | 34.54% | 73.50% |
+| Adaptive | 5 | 81.51% | 83.17% | 1,470 | 31.99% | 37.36% | 74.86% |
+| Read-only | 5 | 82.27% | 83.53% | Same as fixed | — | — | — |
+| Fixed | 10 | 82.48% | 83.57% | 826 | 31.85% | 37.24% | 76.03% |
+| Uncentered | 10 | 82.05% | 83.67% | 885 | 31.14% | 37.00% | 76.17% |
+| Adaptive | 10 | 83.05% | 84.60% | 742 | 33.27% | 38.41% | 76.31% |
+| Read-only | 10 | 82.77% | 83.87% | Same as fixed | — | — | — |
+
+Increasing β from 5 to 10 with a fixed center improved final accuracy by
+1.73 percentage points and reduced accepted writes by 49.5%. At β = 10,
+adaptive centering added 1.03 points over the fixed center and reduced
+writes by a further 10.2%. Fewer writes do not directly measure training
+time. Adaptive centering also requires encoding the anchors.
+
+At β = 10, the adaptive bank reached 84.9%, 84.6% and 84.3% for seeds 0,
+1 and 2. It led the matching read-only control by 0.1, 1.1 and 1.0 points.
+These two reads use the same current center and classifier. Their different
+predictions reflect the prototypes accumulated through different writes.
+At β = 5 the read-only control led the adaptive bank in all three seeds.
+The β values were selected after examining the replay on these same splits,
+so the comparisons remain exploratory.
 
 ## Scope and limitations
 
@@ -272,6 +327,13 @@ to prevent overwriting previous measurements.
 .venv/bin/python "experiment-id 2/compensation_report.py" runs/online_reproduction \
   --output runs/online_reproduction/summary
 
+.venv/bin/python "experiment-id 2/online_centering.py" \
+  --seeds 0 1 2 --epochs 6 --anchors 256 --train-size 4000 --val-size 1000 \
+  --threads 3 --output runs/centering_reproduction
+
+.venv/bin/python "experiment-id 2/compensation_report.py" runs/centering_reproduction \
+  --output runs/centering_reproduction/summary
+
 OMP_NUM_THREADS=1 .venv/bin/python -m pytest -q tests/test_drift.py \
   tests/test_alignment.py tests/test_compensation.py tests/test_online_and_updates.py \
   "experiment-id 2/tests"
@@ -294,10 +356,12 @@ bank values and IDs, center, validation embeddings and labels, classifier
 parameters and predictions. These support offline read comparisons. They do
 not contain the encoder or optimizer needed to resume training.
 
-Online tensor files contain the five bank states, anchor embeddings, validation
-labels and predictions before and after correction. The online EMA baseline
+Online tensor files contain each bank's state, anchor embeddings, validation
+labels and predictions before and after correction. The five-bank EMA baseline
 matched the drift recorder's active values and predictions at every ready
 epoch. Replaying the online states with the original validation embeddings
-and heads reproduced all 108,000 recorded post-epoch predictions, including
-both controls. Raw run directories are ignored by Git. CSV files store
+and heads reproduced all 108,000 post-epoch predictions in that comparison
+and all 138,000 in the six-bank experiment. The fixed and adaptive β = 5
+banks matched their earlier states at every epoch across all three seeds.
+Raw run directories are ignored by Git. CSV files store
 accuracy, corruption areas and relative displacement as fractions.
