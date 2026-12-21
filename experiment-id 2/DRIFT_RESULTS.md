@@ -1,9 +1,12 @@
 # Encoder drift and memory retrieval on Fashion-MNIST
 
-In the [online comparison](#online-compensation), updating the retrieval
+In the [online comparison](#online-compensation) at β = 5, updating the retrieval
 center from 256 training anchors improved final EMA validation accuracy from
 81.83% to 83.17%. Using that center only for validation reads reached 83.53%.
 Transforming all prototypes with scaled Procrustes reached 80.97%.
+The [cosine replay](#cosine-retrieval-with-and-without-centering) found that
+the advantage of updating the center depended on retrieval sharpness.
+At β = 10, uncentered and fixed-center reads both reached 83.67%.
 
 Across three seeds, re-encoding the same 80 training examples reduced mean
 validation accuracy by 7.27 percentage points at epoch 3 and improved it by
@@ -179,6 +182,59 @@ exclude validation and serialization. A previous 256 × 64 float32 anchor
 matrix occupies 64 KiB. Each update-aware bank additionally retains up to
 20 KiB of previous values and 80 integer counts.
 
+## Cosine retrieval with and without centering
+
+The read-only comparison showed that changing the center could improve
+accuracy without changing the stored prototypes. Ordinary cosine similarity
+provides a baseline for measuring the benefit of centering. Comparing the
+initial and current means of the same anchors isolates the effect of
+updating the center while holding the reference images fixed.
+
+Centering changes the cosine scores, while β controls how strongly score
+differences affect retrieval weights. Comparing the same centers at each β
+tests whether the observed gain depends on retrieval sharpness.
+
+The [replay](centering_replay.py) varies the center used to score each query
+against the live EMA prototypes. It uses all 15 ready snapshots from epochs
+2–6 across three seeds. Within each snapshot, the queries, prototype values,
+classifier and write history are identical across reads. Each read takes one
+retrieval step and passes the weighted sum of raw prototypes to the classifier.
+
+- **Uncentered** computes ordinary cosine similarity by using a zero center.
+- **Fixed** uses the mean of all 4,000 training embeddings at epoch 1.
+- **Fixed anchors** uses the epoch-1 mean of the 256 training anchors.
+- **Current anchors** recomputes the mean of those same 256 anchors at each
+  epoch. This reproduces the read-only control in the online comparison.
+
+At the recorded β = 5, updating the anchor mean improved epoch-6 accuracy
+by 1.30 percentage points over keeping the same anchors' original mean.
+The gain over uncentered cosine was 4.00 points. The table shows clean
+validation accuracy at epoch 6, averaged across seeds.
+
+| β | Uncentered | Fixed | Fixed anchors | Current anchors |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 18.07% | 19.07% | 19.00% | 20.73% |
+| 2 | 43.90% | 45.90% | 45.97% | 46.97% |
+| **5** | **79.53%** | **81.83%** | **82.23%** | **83.53%** |
+| 10 | 83.67% | 83.67% | 83.60% | 83.23% |
+| 20 | 83.07% | 82.87% | 82.87% | 83.10% |
+| 40 | 82.97% | 82.93% | 82.97% | 82.97% |
+| 80 | 82.63% | 82.37% | 82.30% | 82.13% |
+
+Higher β concentrates more weight on the closest prototypes. For uncentered
+reads the mean largest weight rose from 15.38% at β = 5 to 32.21% at β = 10.
+At β = 10, uncentered reads corrected 18 fixed-center errors and introduced
+18 errors across the three final validation sets. Across all five ready
+epochs the mean accuracies at β = 10 were 81.72% uncentered, 81.73% fixed
+and 81.74% with current anchors.
+
+The [per-seed results](results/encoder_drift/centering.csv) count helped and
+harmed predictions relative to the fixed center at the same β. The replay
+verified all 15,000 original fixed-center predictions at β = 5. The additional
+β values are exploratory. Every bank was trained using the fixed center at
+β = 5, so these results only measure changes at read time. They leave open
+how uncentered retrieval would affect which examples enter memory.
+
 ## Scope and limitations
 
 At epoch 6, 132 of 215 active EMA slots across the three runs received no
@@ -205,6 +261,9 @@ to prevent overwriting previous measurements.
 
 .venv/bin/python "experiment-id 2/alignment_replay.py" runs/drift_reproduction \
   --output runs/drift_reproduction/summary/alignment.csv
+
+.venv/bin/python "experiment-id 2/centering_replay.py" runs/drift_reproduction \
+  --betas 1 2 5 10 20 40 80 --output runs/drift_reproduction/summary/centering.csv
 
 .venv/bin/python "experiment-id 2/online_compensation.py" \
   --seeds 0 1 2 --epochs 6 --anchors 256 --train-size 4000 --val-size 1000 \
