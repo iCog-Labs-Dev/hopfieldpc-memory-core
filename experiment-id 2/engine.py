@@ -9,6 +9,7 @@ from __future__ import annotations
 import sys
 import time
 import warnings
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -278,22 +279,22 @@ def evaluate_constraints(
     }
 
 
-def train_and_evaluate_seed(
+def train_seed(
     spec: DatasetSpec,
     cfg: dict[str, Any],
     seed: int,
-    data: tuple[torch.Tensor, ...],
+    split: DatasetSplits,
     device: torch.device,
-) -> dict[str, Any]:
-    """Train one shared CNN per seed while updating all memory banks in lockstep."""
-    t0 = time.perf_counter()
-    split = make_dataset_splits(
-        data,
-        seed=seed,
-        val_size=cfg["val_size"],
-        train_subset=cfg["train_subset"],
-        test_subset=cfg["test_subset"],
-    )
+    *,
+    banks: dict[str, HybridOnlineBank] | None = None,
+    uncentered_banks: frozenset[str] = frozenset(),
+    resume_state: dict[str, Any] | None = None,
+    on_checkpoint: Callable[[dict[str, Any]], None] | None = None,
+    on_epoch_end: Callable[
+        [BackboneNet, dict[str, HybridOnlineBank], dict[str, Any]], None
+    ] | None = None,
+) -> tuple[BackboneNet, dict[str, HybridOnlineBank], list[dict[str, Any]]]:
+    """Train the backbone and memory banks, calling the optional observer after each epoch."""
     num_train = len(split.train_labels)
     train_ids = torch.arange(num_train, dtype=torch.long)
 
@@ -303,7 +304,10 @@ def train_and_evaluate_seed(
         seed=seed,
         rgb_channels=tuple(cfg.get("rgb_channels", (32, 64, 128))),
     ).to(device)
-    banks = build_banks(spec, cfg, device)
+    if banks is None:
+        banks = build_banks(spec, cfg, device)
+    if not uncentered_banks.issubset(banks):
+        raise ValueError("Unknown bank in uncentered_banks.")
 
     optimizer = torch.optim.AdamW(
         net.parameters(),
@@ -318,8 +322,21 @@ def train_and_evaluate_seed(
     aug_gen = torch.Generator().manual_seed(seed + 10_000)
 
     history: list[dict[str, Any]] = []
-    seen = 0
-    for epoch in range(1, epochs + 1):
+    if device.type != "cpu" and (resume_state is not None or on_checkpoint is not None):
+        raise ValueError("Training checkpoints require CPU execution.")
+    if resume_state is not None:
+        net.load_state_dict(resume_state["net"])
+        optimizer.load_state_dict(resume_state["optimizer"])
+        scheduler.load_state_dict(resume_state["scheduler"])
+        history = list(resume_state["history"])
+        for name, bank in banks.items():
+            bank.load_state_dict(resume_state["banks"][name])
+            bank.current_accuracy = history[-1]["direct_train_accuracy"]
+        shuffle_gen.set_state(resume_state["shuffle"])
+        aug_gen.set_state(resume_state["augmentation"])
+        torch.set_rng_state(resume_state["rng"])
+    seen = len(history) * num_train
+    for epoch in range(len(history) + 1, epochs + 1):
         net.train()
         order = torch.randperm(num_train, generator=shuffle_gen)
         direct_correct = 0
@@ -382,8 +399,10 @@ def train_and_evaluate_seed(
                 batch_size=cfg["eval_batch_size"],
                 device=device,
             ).mean(dim=0)
-            for bank in banks.values():
-                bank.initialize_center(center.to(device))
+            for name, bank in banks.items():
+                # Zero gives ordinary cosine for both retrieval and slot assignment.
+                initial = torch.zeros_like(center) if name in uncentered_banks else center
+                bank.initialize_center(initial.to(device))
 
         epoch_record: dict[str, Any] = {
             "epoch": epoch,
@@ -400,6 +419,45 @@ def train_and_evaluate_seed(
             f"mem_active={epoch_record['active_memories']}",
             flush=True,
         )
+
+        if on_epoch_end is not None:
+            on_epoch_end(net, banks, epoch_record)
+        if on_checkpoint is not None:
+            # Capture the bank after the observer has applied epoch-end updates.
+            on_checkpoint(
+                {
+                    "net": net.state_dict(),
+                    "optimizer": optimizer.state_dict(),
+                    "scheduler": scheduler.state_dict(),
+                    "banks": {name: bank.state_dict() for name, bank in banks.items()},
+                    "history": history,
+                    "shuffle": shuffle_gen.get_state(),
+                    "augmentation": aug_gen.get_state(),
+                    "rng": torch.get_rng_state(),
+                }
+            )
+
+    return net, banks, history
+
+
+def train_and_evaluate_seed(
+    spec: DatasetSpec,
+    cfg: dict[str, Any],
+    seed: int,
+    data: tuple[torch.Tensor, ...],
+    device: torch.device,
+) -> dict[str, Any]:
+    """Train one shared CNN per seed while updating all memory banks in lockstep."""
+    t0 = time.perf_counter()
+    split = make_dataset_splits(
+        data,
+        seed=seed,
+        val_size=cfg["val_size"],
+        train_subset=cfg["train_subset"],
+        test_subset=cfg["test_subset"],
+    )
+    net, banks, history = train_seed(spec, cfg, seed, split, device)
+    epochs = cfg["epochs"]
 
     _ensure_banks_ready(
         net,

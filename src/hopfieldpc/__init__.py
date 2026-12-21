@@ -4,6 +4,7 @@ Standalone modern Hopfield memory module for validating associative retrieval
 before FabricPC integration.
 """
 
+from .alignment import ProcrustesTransform, fit_procrustes
 from .api import (
     UPDATE_METHODS,
     BankSnapshot,
@@ -70,6 +71,8 @@ from .updates import (
 )
 
 __all__ = [
+    "METHODS",
+    "UPDATE_METHODS",
     "BankSnapshot",
     "BasePrototypeUpdater",
     "CachedOccupancyBank",
@@ -85,18 +88,18 @@ __all__ = [
     "KalmanMomentumStepOutput",
     "KalmanOnlineBank",
     "KalmanPrototypeUpdater",
-    "METHODS",
     "MomentumOnlineBank",
     "MomentumPrototypeUpdater",
     "OnlineHopfieldBank",
+    "ProcrustesTransform",
     "PrototypeUpdater",
-    "UPDATE_METHODS",
     "argmax_memory_index",
     "attention_entropy",
     "build_retrieval_diagnostics",
     "centered_retrieve",
     "correctness_categories",
     "ema_step",
+    "fit_procrustes",
     "hopfield_energy",
     "hopfield_retrieve",
     "hybrid_kalman_momentum_step",
