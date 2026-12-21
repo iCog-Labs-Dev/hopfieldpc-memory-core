@@ -211,7 +211,12 @@ class DriftRecorder:
 
 
 def run_fashion_experiment(
-    recorder_type, description: str, output: Path, *, evaluate_corruptions: bool = False
+    recorder_type,
+    description: str,
+    output: Path,
+    *,
+    evaluate_corruptions: bool = False,
+    checkpoints: bool = False,
 ) -> None:
     """Run a recorder on deterministic Fashion-MNIST training and validation splits."""
     from torchvision.datasets import FashionMNIST
@@ -225,6 +230,12 @@ def run_fashion_experiment(
     parser.add_argument("--threads", type=int, default=3)
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
     parser.add_argument("--output", type=Path, default=output)
+    if checkpoints:
+        parser.add_argument(
+            "--resume",
+            action="store_true",
+            help="Continue matching runs from the last completed epoch.",
+        )
     args = parser.parse_args()
     if len(set(args.seeds)) != len(args.seeds):
         parser.error("Seeds must be unique.")
@@ -250,7 +261,14 @@ def run_fashion_experiment(
         split.train_images = split.train_images.float().div_(255)
         split.val_images = split.val_images.float().div_(255)
         recorder = recorder_type(
-            spec, split, cfg, seed, args.anchors, args.output / f"seed_{seed}", device
+            spec,
+            split,
+            cfg,
+            seed,
+            args.anchors,
+            args.output / f"seed_{seed}",
+            device,
+            **({"resume": args.resume} if checkpoints else {}),
         )
         recorder.train()
 

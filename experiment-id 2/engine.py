@@ -288,6 +288,8 @@ def train_seed(
     *,
     banks: dict[str, HybridOnlineBank] | None = None,
     uncentered_banks: frozenset[str] = frozenset(),
+    resume_state: dict[str, Any] | None = None,
+    on_checkpoint: Callable[[dict[str, Any]], None] | None = None,
     on_epoch_end: Callable[
         [BackboneNet, dict[str, HybridOnlineBank], dict[str, Any]], None
     ] | None = None,
@@ -320,8 +322,21 @@ def train_seed(
     aug_gen = torch.Generator().manual_seed(seed + 10_000)
 
     history: list[dict[str, Any]] = []
-    seen = 0
-    for epoch in range(1, epochs + 1):
+    if device.type != "cpu" and (resume_state is not None or on_checkpoint is not None):
+        raise ValueError("Training checkpoints require CPU execution.")
+    if resume_state is not None:
+        net.load_state_dict(resume_state["net"])
+        optimizer.load_state_dict(resume_state["optimizer"])
+        scheduler.load_state_dict(resume_state["scheduler"])
+        history = list(resume_state["history"])
+        for name, bank in banks.items():
+            bank.load_state_dict(resume_state["banks"][name])
+            bank.current_accuracy = history[-1]["direct_train_accuracy"]
+        shuffle_gen.set_state(resume_state["shuffle"])
+        aug_gen.set_state(resume_state["augmentation"])
+        torch.set_rng_state(resume_state["rng"])
+    seen = len(history) * num_train
+    for epoch in range(len(history) + 1, epochs + 1):
         net.train()
         order = torch.randperm(num_train, generator=shuffle_gen)
         direct_correct = 0
@@ -407,6 +422,20 @@ def train_seed(
 
         if on_epoch_end is not None:
             on_epoch_end(net, banks, epoch_record)
+        if on_checkpoint is not None:
+            # Capture the bank after the observer has applied epoch-end updates.
+            on_checkpoint(
+                {
+                    "net": net.state_dict(),
+                    "optimizer": optimizer.state_dict(),
+                    "scheduler": scheduler.state_dict(),
+                    "banks": {name: bank.state_dict() for name, bank in banks.items()},
+                    "history": history,
+                    "shuffle": shuffle_gen.get_state(),
+                    "augmentation": aug_gen.get_state(),
+                    "rng": torch.get_rng_state(),
+                }
+            )
 
     return net, banks, history
 

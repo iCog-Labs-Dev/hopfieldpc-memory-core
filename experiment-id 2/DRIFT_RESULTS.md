@@ -1,5 +1,9 @@
 # Encoder drift and memory retrieval on Fashion-MNIST
 
+This report covers the 4,000-image pilot. The separate
+[five-seed evaluation on full training splits](FASHION_MNIST_CENTERING.md)
+found similar final accuracy for fixed and adaptive centering at β = 10.
+
 With [independent banks trained at each β](#online-centering-and-retrieval-sharpness),
 adaptive centering at β = 10 had the highest final validation accuracy among
 memory methods in all three seeds. It averaged **84.60%** with 742 accepted

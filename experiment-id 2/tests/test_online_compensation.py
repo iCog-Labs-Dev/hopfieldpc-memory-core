@@ -9,6 +9,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from centering_pairs import verify_seed
 from compensation_report import epoch_rows
 from datasets import get_dataset_spec, make_dataset_splits
 from engine import train_seed
@@ -102,6 +103,12 @@ def test_online_centers_and_beta_match_individual_runs(tmp_path, training_case):
     rows = epoch_rows(tmp_path)
     last = {r["method"]: r for r in rows if r["epoch"] == cfg["epochs"]}
     assert len(last) == 9
+    pairs = verify_seed(folder, run)
+    assert len(pairs) == 6
+    for pair in pairs:
+        gain = last[pair["method"]]["accuracy"] - last[pair["baseline"]]["accuracy"]
+        assert pair["accuracy_delta"] == pytest.approx(gain)
+        assert pair["net_gain"] == pair["helped"] - pair["harmed"]
     for beta in BETAS:
         fixed, adaptive = f"fixed_b{beta}", f"adaptive_b{beta}"
         control = f"read_only_b{beta}"
@@ -145,3 +152,51 @@ def test_online_centers_and_beta_match_individual_runs(tmp_path, training_case):
 
     with pytest.raises(ValueError, match="Unknown bank"):
         train_seed(spec, cfg, 0, split, device, uncentered_banks=frozenset({"missing"}))
+    run["epochs"][-1]["accuracy"]["fixed_b5"] = -1
+    with pytest.raises(ValueError, match="Could not reproduce fixed_b5"):
+        verify_seed(folder, run)
+
+
+def test_centering_resume_matches_uninterrupted_training(tmp_path, training_case):
+    spec, split, cfg, device = training_case
+    cfg.update(augment=True, epochs=8)
+
+    def make(folder, *, resume=False, config=cfg):
+        return CenteringComparison(
+            spec, split, config, 0, 40, tmp_path / folder, device, resume=resume
+        )
+
+    reference = make("reference")
+    reference.train()
+    interrupted = make("experiment")
+    save = interrupted._save_checkpoint
+
+    def interrupt(state):
+        save(state)
+        if len(state["history"]) == 5:
+            raise InterruptedError
+
+    interrupted._save_checkpoint = interrupt
+    with pytest.raises(InterruptedError):
+        interrupted.train()
+    with pytest.raises(FileExistsError):
+        make("experiment")
+    with pytest.raises(ValueError, match="settings"):
+        make("experiment", resume=True, config={**cfg, "learning_rate": 0.02})
+
+    torch.manual_seed(1234)
+    resumed = make("experiment", resume=True)
+    resumed.train()
+    assert resumed.run["robustness"] == reference.run["robustness"]
+    for epoch in range(6, cfg["epochs"] + 1):
+        path = f"epoch_{epoch:02d}.pt"
+        actual = torch.load(resumed.folder / path, weights_only=True)
+        expected = torch.load(reference.folder / path, weights_only=True)
+        torch.testing.assert_close(actual, expected, atol=0, rtol=0)
+    actual = torch.load(resumed.checkpoint, weights_only=True)
+    expected = torch.load(reference.checkpoint, weights_only=True)
+    torch.testing.assert_close(actual["training"], expected["training"], atol=0, rtol=0)
+    finished = make("experiment", resume=True)
+    finished.train()
+    assert len(finished.run["epochs"]) == cfg["epochs"]
+    assert finished.run["robustness"] == reference.run["robustness"]

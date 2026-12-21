@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from time import perf_counter
@@ -55,6 +56,8 @@ class OnlineComparison:
         n_anchors: int,
         folder: Path,
         device: torch.device,
+        *,
+        resume: bool | None = None,
     ):
         self.align = any(v.alignment != "none" for v in self.variants.values())
         if self.align and n_anchors <= cfg["embed_dim"]:
@@ -82,17 +85,73 @@ class OnlineComparison:
             "environment": environment_info(device),
             "epochs": [],
         }
-        folder.mkdir(parents=True, exist_ok=False)
-        write_json(folder / "metrics.json", self.run)
+        if self.align and resume is not None:
+            raise ValueError("Only centering experiments support checkpoints.")
+        self.checkpoint = folder / "latest.pt" if resume is not None else None
+        self.resume_state = None
+        if resume and folder.exists():
+            self._restore()
+        else:
+            folder.mkdir(parents=True, exist_ok=False)
+            write_json(folder / "metrics.json", self.run)
+
+    def _restore(self) -> None:
+        """Use the atomic checkpoint if a stop interrupted the metrics export."""
+        metadata = json.loads((self.folder / "metrics.json").read_text())
+        expected = json.loads(json.dumps(self.run))
+
+        def validate(record):
+            if any(record.get(k) != v for k, v in expected.items() if k != "epochs"):
+                raise ValueError("Checkpoint settings differ from the requested run.")
+
+        validate(metadata)
+        if "robustness" in metadata:
+            if len(metadata["epochs"]) != self.cfg["epochs"]:
+                raise ValueError("Incomplete run marked as complete.")
+            self.run = metadata
+            return
+        if not self.checkpoint.exists():
+            if metadata["epochs"]:
+                raise ValueError("Cannot resume recorded epochs without latest.pt.")
+            return
+        saved = torch.load(self.checkpoint, weights_only=True, map_location="cpu")
+        self.run = json.loads(saved["metrics"])
+        validate(self.run)
+        history = saved["training"]["history"]
+        if (
+            not history
+            or len(history) != len(self.run["epochs"])
+            or (self.run["epochs"][: len(metadata["epochs"])] != metadata["epochs"])
+        ):
+            raise ValueError("Checkpoint and recorded epochs disagree.")
+        self.previous = saved["anchors"]
+        self.resume_state = saved["training"]
+
+    def _save_checkpoint(self, state: dict) -> None:
+        self.run["training_and_validation_sec"] = perf_counter() - self.start
+        tmp = self.checkpoint.with_suffix(".tmp")
+        torch.save(
+            {
+                "training": state,
+                "metrics": json.dumps(self.run, allow_nan=False),
+                "anchors": self.previous,
+            },
+            tmp,
+        )
+        tmp.replace(self.checkpoint)
+        write_json(self.folder / "metrics.json", self.run)
 
     def train(self) -> None:
+        if "robustness" in self.run:
+            print(f"Seed {self.seed} already complete.", flush=True)
+            return
         banks = {}
         for name, variant in self.variants.items():
             cfg = dict(self.cfg)
             if variant.beta is not None:
                 cfg["hopfield_beta"] = variant.beta
             banks[name] = build_banks(self.spec, cfg, self.device)["ema"]
-        start = perf_counter()
+        self.start = perf_counter() - self.run.get("training_and_validation_sec", 0.0)
         net, _, _ = train_seed(
             self.spec,
             self.cfg,
@@ -104,11 +163,13 @@ class OnlineComparison:
                 name for name, v in self.variants.items() if v.center == "uncentered"
             ),
             on_epoch_end=self,
+            resume_state=self.resume_state,
+            on_checkpoint=self._save_checkpoint if self.checkpoint else None,
         )
-        self.run["training_and_validation_sec"] = perf_counter() - start
+        self.run["training_and_validation_sec"] = perf_counter() - self.start
         if self.run.get("reference_epoch", self.cfg["epochs"]) >= self.cfg["epochs"]:
             raise RuntimeError("No complete interval with a ready memory bank.")
-        self.run["robustness"] = self._robustness(net, banks)
+        self.run["robustness"] = self._robustness(net.eval(), banks)
         write_json(self.folder / "metrics.json", self.run)
 
     def _encode(self, net, images):
@@ -225,13 +286,16 @@ class OnlineComparison:
                 "predictions": preds,
                 "before": before,
                 "validation_labels": self.split.val_labels,
+                "validation_embeddings": z.cpu(),
+                "head": net.head.state_dict(),
                 "banks": {name: bank.state_dict() for name, bank in banks.items()},
             },
             tmp,
         )
         tmp.replace(path)
         self.run["epochs"].append(row)
-        write_json(self.folder / "metrics.json", self.run)
+        if not self.checkpoint:
+            write_json(self.folder / "metrics.json", self.run)
         print(f"  validation={row['accuracy']}", flush=True)
 
     @torch.no_grad()

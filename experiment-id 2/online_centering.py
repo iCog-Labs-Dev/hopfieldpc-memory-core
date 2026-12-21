@@ -29,4 +29,5 @@ if __name__ == "__main__":
         __doc__,
         Path("runs/online_centering"),
         evaluate_corruptions=True,
+        checkpoints=True,
     )
