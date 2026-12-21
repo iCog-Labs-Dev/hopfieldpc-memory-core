@@ -4,6 +4,7 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -12,11 +13,13 @@ from compensation_report import epoch_rows
 from datasets import get_dataset_spec, make_dataset_splits
 from engine import train_seed
 from multi_dataset_experiment import build_dataset_config
+from online_centering import BETAS, CENTERS, CenteringComparison
 from online_compensation import VARIANTS, OnlineComparison
 from synthetic_helpers import synthetic_block_dataset
 
 
-def test_compensation_preserves_baseline_and_starts_after_enrollment(tmp_path):
+@pytest.fixture
+def training_case():
     spec = get_dataset_spec("fashion_mnist")
     split = make_dataset_splits(
         synthetic_block_dataset(160, 0, 1, 28, 10), seed=0, val_size=40
@@ -31,7 +34,13 @@ def test_compensation_preserves_baseline_and_starts_after_enrollment(tmp_path):
         embed_dim=8,
         corruptions={"gaussian": [0.0, 0.2]},
     )
-    device = torch.device("cpu")
+    return spec, split, cfg, torch.device("cpu")
+
+
+def test_compensation_preserves_baseline_and_starts_after_enrollment(
+    tmp_path, training_case
+):
+    spec, split, cfg, device = training_case
     _, banks, history = train_seed(spec, cfg, 0, split, device)
     rng = torch.get_rng_state()
     folder = tmp_path / "seed_0"
@@ -77,3 +86,62 @@ def test_compensation_preserves_baseline_and_starts_after_enrollment(tmp_path):
             )
         curve = run["robustness"]["gaussian"][name]["accuracies"]
         assert len(curve) == 2 and curve[0] == run["epochs"][-1]["accuracy"][name]
+
+
+def test_online_centers_and_beta_match_individual_runs(tmp_path, training_case):
+    spec, split, cfg, device = training_case
+    folder = tmp_path / "seed_0"
+    experiment = CenteringComparison(spec, split, cfg, 0, 40, folder, device)
+    experiment.train()
+    run = experiment.run
+    start = run["reference_epoch"]
+    states = [
+        torch.load(folder / f"epoch_{epoch:02d}.pt", weights_only=True)
+        for epoch in range(1, cfg["epochs"] + 1)
+    ]
+    rows = epoch_rows(tmp_path)
+    last = {r["method"]: r for r in rows if r["epoch"] == cfg["epochs"]}
+    assert len(last) == 9
+    for beta in BETAS:
+        fixed, adaptive = f"fixed_b{beta}", f"adaptive_b{beta}"
+        control = f"read_only_b{beta}"
+        assert last[control]["writes"] is None
+        assert last[control]["beta"] == beta
+        assert torch.equal(
+            states[start]["predictions"][adaptive],
+            states[start]["predictions"][control],
+        )
+        for center in CENTERS:
+            name = f"{center}_b{beta}"
+            assert (last[name]["center"], last[name]["beta"]) == (center, beta)
+            assert 0 < last[name]["mean_top_weight"] <= 1
+            assert (
+                last[name]["gaussian_auc"] == run["robustness"]["gaussian"][name]["auc"]
+            )
+            for epoch, data in enumerate(states, 1):
+                initial = states[0]["banks"][fixed]["center"]
+                if center == "uncentered":
+                    expected = torch.zeros_like(initial)
+                elif center == "adaptive" and epoch > start:
+                    expected = data["anchors"].mean(0)
+                else:
+                    expected = initial
+                assert torch.equal(data["banks"][name]["center"], expected)
+
+        # A standalone training pass checks the beta used during admission.
+        _, banks, history = train_seed(
+            spec, {**cfg, "hopfield_beta": beta}, 0, split, device
+        )
+        torch.testing.assert_close(
+            states[-1]["banks"][fixed], banks["ema"].state_dict(), rtol=0, atol=0
+        )
+        for epoch, baseline in zip(run["epochs"], history, strict=True):
+            assert "fit_sec" not in epoch
+            assert epoch["writes"][fixed] == baseline["writes"]["ema"]
+            if epoch["epoch"] <= start + 1:
+                assert epoch["writes"][adaptive] == epoch["writes"][fixed]
+            else:
+                assert epoch["corrections"][adaptive]["mean_displacement"] == 0
+
+    with pytest.raises(ValueError, match="Unknown bank"):
+        train_seed(spec, cfg, 0, split, device, uncentered_banks=frozenset({"missing"}))

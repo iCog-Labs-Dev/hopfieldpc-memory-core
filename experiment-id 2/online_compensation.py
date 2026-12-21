@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from copy import deepcopy
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from time import perf_counter
+from typing import ClassVar, Literal
 
 import torch
 from backbones import BackboneNet
@@ -22,11 +23,28 @@ from hopfieldpc import HybridOnlineBank, centered_retrieve, fit_procrustes
 from hopfieldpc.compensation import EMAReference, compensate_ema
 from hopfieldpc.drift import embedding_drift
 
-VARIANTS = ("ema", "adaptive_center", "global", "update_aware", "combined")
+
+@dataclass(frozen=True)
+class BankSettings:
+    center: Literal["fixed", "adaptive", "uncentered"] = "fixed"
+    alignment: Literal["none", "global", "update_aware"] = "none"
+    beta: float | None = None
+
+
+VARIANTS = {
+    "ema": BankSettings(),
+    "adaptive_center": BankSettings(center="adaptive"),
+    "global": BankSettings(alignment="global"),
+    "update_aware": BankSettings(alignment="update_aware"),
+    "combined": BankSettings(center="adaptive", alignment="update_aware"),
+}
 
 
 class OnlineComparison:
     """Apply corrections after training each epoch and before validation."""
+
+    variants: ClassVar[dict[str, BankSettings]] = VARIANTS
+    read_only: ClassVar[dict[str, str]] = {"read_only_center": "ema"}
 
     def __init__(
         self,
@@ -38,7 +56,8 @@ class OnlineComparison:
         folder: Path,
         device: torch.device,
     ):
-        if n_anchors <= cfg["embed_dim"]:
+        self.align = any(v.alignment != "none" for v in self.variants.values())
+        if self.align and n_anchors <= cfg["embed_dim"]:
             raise ValueError("Use more anchors than embedding dimensions.")
         if cfg["epochs"] < 3:
             raise ValueError(
@@ -56,7 +75,9 @@ class OnlineComparison:
             "dataset": spec.name,
             "seed": seed,
             "config": cfg,
-            "variants": VARIANTS,
+            "variants": tuple(self.variants),
+            "bank_settings": {k: asdict(v) for k, v in self.variants.items()},
+            "read_only": self.read_only,
             "anchor_ids": self.anchors.tolist(),
             "environment": environment_info(device),
             "epochs": [],
@@ -65,8 +86,12 @@ class OnlineComparison:
         write_json(folder / "metrics.json", self.run)
 
     def train(self) -> None:
-        template = build_banks(self.spec, self.cfg, self.device)["ema"]
-        banks = {name: deepcopy(template) for name in VARIANTS}
+        banks = {}
+        for name, variant in self.variants.items():
+            cfg = dict(self.cfg)
+            if variant.beta is not None:
+                cfg["hopfield_beta"] = variant.beta
+            banks[name] = build_banks(self.spec, cfg, self.device)["ema"]
         start = perf_counter()
         net, _, _ = train_seed(
             self.spec,
@@ -75,10 +100,13 @@ class OnlineComparison:
             self.split,
             self.device,
             banks=banks,
+            uncentered_banks=frozenset(
+                name for name, v in self.variants.items() if v.center == "uncentered"
+            ),
             on_epoch_end=self,
         )
         self.run["training_and_validation_sec"] = perf_counter() - start
-        if not self.references or self.run["reference_epoch"] == self.cfg["epochs"]:
+        if self.run.get("reference_epoch", self.cfg["epochs"]) >= self.cfg["epochs"]:
             raise RuntimeError("No complete interval with a ready memory bank.")
         self.run["robustness"] = self._robustness(net, banks)
         write_json(self.folder / "metrics.json", self.run)
@@ -92,11 +120,13 @@ class OnlineComparison:
         ).to(self.device)
 
     @torch.no_grad()
-    def _predict(self, net, banks, z):
+    def _predict(self, net, banks, z, top_weights=None):
         preds = {"direct": net.head(z).argmax(1).cpu()}
         for name, bank in banks.items():
             if bank.ready:
-                h, _ = bank.retrieve(z)
+                h, weights = bank.retrieve(z)
+                if top_weights is not None:
+                    top_weights[name] = weights.amax(1).mean().item()
                 preds[name] = net.head(h).argmax(1).cpu()
         return preds
 
@@ -118,20 +148,24 @@ class OnlineComparison:
         row["before"] = self._accuracy(before)
         if self.previous is not None:
             row["drift"] = embedding_drift(self.previous, anchors)
-        if self.references:
-            start = perf_counter()
-            transform = fit_procrustes(self.previous, anchors)
-            row["fit_sec"] = perf_counter() - start
-            row["scale"] = transform.scale
+        if "reference_epoch" in self.run:
+            transform = None
+            if self.align:
+                start = perf_counter()
+                transform = fit_procrustes(self.previous, anchors)
+                row["fit_sec"] = perf_counter() - start
+                row["scale"] = transform.scale
             row["corrections"] = {}
-            for name in VARIANTS[1:]:
+            for name, variant in self.variants.items():
+                if variant.center != "adaptive" and variant.alignment == "none":
+                    continue
                 bank = banks[name]
                 old = bank.snapshot()
                 start = perf_counter()
                 compensate_ema(
                     bank,
-                    center=center if name in ("adaptive_center", "combined") else None,
-                    transform=None if name == "adaptive_center" else transform,
+                    center=center if variant.center == "adaptive" else None,
+                    transform=None if variant.alignment == "none" else transform,
                     reference=self.references.get(name),
                 )
                 elapsed = perf_counter() - start
@@ -144,12 +178,17 @@ class OnlineComparison:
         if all(bank.ready for bank in banks.values()):
             self.run.setdefault("reference_epoch", record["epoch"])
             self.references = {
-                k: EMAReference.capture(banks[k]) for k in ("update_aware", "combined")
+                k: EMAReference.capture(banks[k])
+                for k, v in self.variants.items()
+                if v.alignment == "update_aware"
             }
         self.previous = anchors
-        preds = self._predict(net, banks, z)
-        baseline = banks["ema"]
-        if baseline.ready:
+        row["mean_top_weight"] = {}
+        preds = self._predict(net, banks, z, row["mean_top_weight"])
+        for name, source in self.read_only.items():
+            baseline = banks[source]
+            if not baseline.ready:
+                continue
             # Recenter the baseline read without changing its admission history.
             h, _ = centered_retrieve(
                 z,
@@ -159,7 +198,7 @@ class OnlineComparison:
                 num_updates=baseline.num_updates,
                 normalization_epsilon=baseline.eps,
             )
-            preds["read_only_center"] = net.head(h).argmax(1).cpu()
+            preds[name] = net.head(h).argmax(1).cpu()
         row["accuracy"] = self._accuracy(preds)
         row["paired"] = {
             k: paired_comparison(preds["direct"], p, self.split.val_labels)
@@ -212,7 +251,7 @@ class OnlineComparison:
                     self._accuracy(self._predict(net, banks, self._encode(net, images)))
                 )
             results[kind] = {}
-            for name in ("direct", *VARIANTS):
+            for name in ("direct", *banks):
                 curve = [score[name] for score in scores]
                 results[kind][name] = {
                     "accuracies": curve,

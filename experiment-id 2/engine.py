@@ -287,6 +287,7 @@ def train_seed(
     device: torch.device,
     *,
     banks: dict[str, HybridOnlineBank] | None = None,
+    uncentered_banks: frozenset[str] = frozenset(),
     on_epoch_end: Callable[
         [BackboneNet, dict[str, HybridOnlineBank], dict[str, Any]], None
     ] | None = None,
@@ -303,6 +304,8 @@ def train_seed(
     ).to(device)
     if banks is None:
         banks = build_banks(spec, cfg, device)
+    if not uncentered_banks.issubset(banks):
+        raise ValueError("Unknown bank in uncentered_banks.")
 
     optimizer = torch.optim.AdamW(
         net.parameters(),
@@ -381,8 +384,10 @@ def train_seed(
                 batch_size=cfg["eval_batch_size"],
                 device=device,
             ).mean(dim=0)
-            for bank in banks.values():
-                bank.initialize_center(center.to(device))
+            for name, bank in banks.items():
+                # Zero gives ordinary cosine for both retrieval and slot assignment.
+                initial = torch.zeros_like(center) if name in uncentered_banks else center
+                bank.initialize_center(initial.to(device))
 
         epoch_record: dict[str, Any] = {
             "epoch": epoch,
